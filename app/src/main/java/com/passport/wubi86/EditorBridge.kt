@@ -1,0 +1,131 @@
+package com.passport.wubi86
+
+import android.os.Build
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
+import android.view.inputmethod.InputConnection
+
+class EditorBridge(
+    private val connection: () -> InputConnection?,
+    private val editorInfo: () -> EditorInfo?,
+) {
+    fun commit(text: String): Boolean = connection()?.commitText(text, 1) == true
+
+    fun allowsEnglishTextFeatures(automatic: Boolean): Boolean {
+        val type = editorInfo()?.inputType ?: return false
+        if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
+        // Search fields can offer tap-to-select candidates without changing the user's query.
+        if (automatic && type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0) return false
+        return when (type and InputType.TYPE_MASK_VARIATION) {
+            InputType.TYPE_TEXT_VARIATION_URI,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> false
+            else -> true
+        }
+    }
+
+    fun englishCursor(): EnglishCursor? = connection()?.let(::englishCursor)
+
+    private fun englishCursor(ic: InputConnection): EnglishCursor? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ic.getSurroundingText(EnglishWord.READ_LENGTH, 1, 0)?.let { surrounding ->
+                val end = surrounding.selectionEnd
+                if (surrounding.selectionStart != end || end !in 0..surrounding.text.length) return null
+                val offset = if (surrounding.offset >= 0) surrounding.offset + end else null
+                val before = surrounding.text.subSequence(0, end)
+                return EnglishCursor(before.toString(), surrounding.text.getOrNull(end), offset)
+            }
+        }
+        if (!ic.getSelectedText(0).isNullOrEmpty()) return null
+        val before = ic.getTextBeforeCursor(EnglishWord.READ_LENGTH, 0) ?: return null
+        val after = ic.getTextAfterCursor(1, 0) ?: return null
+        return EnglishCursor(before.toString(), after.firstOrNull(), null)
+    }
+
+    fun replaceEnglishWord(expected: EnglishWord, suggestion: String, addSpace: Boolean): Boolean {
+        val ic = connection() ?: return false
+        val cursor = englishCursor(ic) ?: return false
+        if (cursor.word != expected) return false
+        val replacement = if (addSpace && expected.atTextEnd) "$suggestion " else suggestion
+        return replaceSuffix(ic, cursor, expected.text, replacement)
+    }
+
+    fun replaceSpaceWithPeriod(expected: EnglishCursor): Boolean {
+        val ic = connection() ?: return false
+        if (!expected.before.endsWith(' ') || englishCursor(ic) != expected) return false
+        return replaceSuffix(ic, expected, " ", ". ")
+    }
+
+    private fun replaceSuffix(
+        ic: InputConnection, cursor: EnglishCursor, suffix: String, replacement: String,
+    ): Boolean {
+        val end = cursor.endOffset ?: extractedWordEnd(ic, suffix) ?: return false
+        val start = end - suffix.length
+        if (start < 0) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return ic.replaceText(start, end, replacement, 1, null)
+        }
+        ic.beginBatchEdit()
+        return try {
+            if (!ic.setSelection(start, end)) return false
+            ic.commitText(replacement, 1).also { if (!it) ic.setSelection(end, end) }
+        } finally {
+            ic.endBatchEdit()
+        }
+    }
+
+    private fun extractedWordEnd(ic: InputConnection, expected: String): Int? {
+        val request = ExtractedTextRequest().apply {
+            hintMaxChars = EnglishWord.READ_LENGTH * 2
+            hintMaxLines = 1
+        }
+        val extracted = ic.getExtractedText(request, 0) ?: return null
+        val text = extracted.text ?: return null
+        val end = extracted.selectionEnd
+        if (extracted.selectionStart != end || end !in expected.length..text.length ||
+            extracted.startOffset < 0) return null
+        if (text.subSequence(end - expected.length, end).toString() != expected) return null
+        return extracted.startOffset + end
+    }
+
+    fun literalNewline(): Boolean = commit("\n")
+
+    fun normalEnter(): Boolean {
+        val info = editorInfo()
+        val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
+        if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+            if (connection()?.performEditorAction(action) == true) return true
+        }
+        return sendKey(KeyEvent.KEYCODE_ENTER)
+    }
+
+    fun normalBackspace(): Boolean {
+        val ic = connection() ?: return false
+        val selected = ic.getSelectedText(0)
+        if (!selected.isNullOrEmpty()) return ic.commitText("", 1)
+        if (ic.deleteSurroundingText(1, 0)) return true
+        return sendKey(KeyEvent.KEYCODE_DEL)
+    }
+
+    fun performXCommand(command: XFnAction): Boolean = when (command) {
+        XFnAction.SELECT_ALL -> connection()?.performContextMenuAction(android.R.id.selectAll) == true
+        XFnAction.COPY -> connection()?.performContextMenuAction(android.R.id.copy) == true
+        XFnAction.PASTE -> connection()?.performContextMenuAction(android.R.id.paste) == true
+        XFnAction.LEFT -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        XFnAction.RIGHT -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        XFnAction.DOWN -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        XFnAction.UP -> sendKey(KeyEvent.KEYCODE_DPAD_UP)
+    }
+
+    private fun sendKey(keyCode: Int): Boolean {
+        val ic = connection() ?: return false
+        val down = ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        val up = ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        return down || up
+    }
+}

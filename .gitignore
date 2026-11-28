@@ -1,0 +1,24 @@
+# Gradle and Android build output
+.gradle/
+.kotlin/
+**/build/
+local.properties
+
+# IDE and machine-local files
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Versioned release artifacts are kept outside Git
+outputs/
+/release/
+test-artifacts/
+*.apk
+*.zip
+PassportWubi86-v*-使用说明*.png
+
+# OS files
+.DS_Store
+Thumbs.db

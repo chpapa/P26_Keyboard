@@ -1,0 +1,142 @@
+# Changelog
+
+## 2.0 - 2026-11-28
+
+- Group settings into cards with light and dark palettes and a fixed language picker.
+- Localize settings and dictionary management into Simplified Chinese, English, Japanese and Korean.
+- Add offline romaji-to-kana conversion and 2-set Hangul composition with editable starter dictionaries.
+- Add independent import, export, editing and reload for English word lists, next-word pairs, Japanese and Korean dictionaries.
+- Bump the P26 build to 2.0 (version code 17).
+
+## 1.2 - 2026-11-26
+
+- Show manually selectable English candidates in ordinary search fields that request no dictionary suggestions.
+- Keep automatic changes disabled in those fields. Dedicated password, URL and email-address fields continue to suppress English candidates.
+- Bump the P26 build to 1.2 (version code 16).
+
+## 1.1 - 2026-11-24
+
+- Add offline English completion, spelling suggestions and next-word predictions.
+- Add independent switches for English suggestions, spacing after a picked candidate, double-space period, sentence capitalization, next-word predictions and spacebar autocorrection. English suggestions are enabled by default.
+- Bump the P26 build to 1.1 (version code 15).
+
+## 1.0 - 2026-11-22
+
+- Add System, Light and Dark appearance options for Settings, the dictionary editor and the candidate strip.
+- Ship the mobile-optimized Minimal dictionary as the default for new installs. Upgrades preserve each Android user's active dictionary.
+- Bump the Wubi-only build to 1.0 (version code 14).
+
+## 0.3.8 - 2026-11-21
+
+- Add a multiline text field and a masked password field near the top of Settings for testing the current input method without editing Z-layer mappings. Test fields do not persist text or participate in autofill.
+- Bump the Wubi-only build to 0.3.8 (version code 13).
+
+## 0.3.7 - 2026-11-21
+
+- Measure candidate labels using the same text style, hint spans and padding used to draw them. Narrow symbols now fit without reserving the width of a Chinese character.
+- Recalculate paging when the candidate area changes width and preserve the page when the input and lookup results stay the same.
+- Bump the Wubi-only build to 0.3.7 (version code 12).
+
+## 0.3.6 - 2026-11-21
+
+- On Android 16 and newer, request hiding Android's IME navigation strip so the system globe is clear of the candidate next-page arrow.
+- When Android requests a replacement switcher, reuse the left mode label to open the system input-method picker without drawing a globe.
+- Bump the Wubi-only build to 0.3.6 (version code 11).
+
+## 0.3.5 - 2026-11-20
+
+- Add 565 missing code/candidate pairs across 23 codes to the bundled Minimal dictionary using the user-provided Huaer Wubi symbol export. Keep the existing matches first and preserve each new symbol's original code.
+- Include Greek, mathematical, Cyrillic, kana, punctuation, currencies and other literal symbols. Exclude Huaer-specific executable macros.
+- Bump the Wubi-only build to 0.3.5 (version code 10).
+
+## 0.3.4 - 2026-11-20
+
+- Make all 25 Z-layer letter chords editable in Settings. Outputs are saved locally, support single-line Unicode text, and appear in the live Z-layer hint.
+- Add per-key and whole-layer resets. Keep the default layout, Z+Space, Z+Enter, and Z+Backspace behavior.
+- Bump the Wubi-only build to 0.3.4 (version code 9).
+
+## 0.3.3 - 2026-11-16
+
+### Changed
+
+- Replace the generic launcher icon with a distinct aubergine four-keycap icon for the Wubi-only release line.
+- Keep the 0.3.2 input engine, settings, dictionary behavior, and key state machines unchanged.
+- Application version increased to 0.3.3 (`versionCode` 8 so it can replace the archived 0.4.1 test build).
+
+### Validation
+
+- Confirm the source changes outside version metadata are limited to launcher icon resources and manifest icon references.
+
+## 0.3.2 - 2026-11-16
+
+### Fixed
+
+- Remove the five-candidate lookup truncation that prevented paging and hid later `zzts` / `zzxx` symbols.
+- Keep every exact-code candidate and allow the width-based pager to receive the complete result list.
+- Remove two user-identified personal entries from the bundled Minimal dictionary.
+
+### Changed
+
+- Fill prefix suggestions up to 20 candidates while leaving exact candidates uncapped.
+- Tighten candidate spacing slightly so more choices fit on the square screen without reducing row height.
+- Application version increased to 0.3.2 (`versionCode` 5).
+
+### Validation
+
+- Verified all nine exact candidates for `zzts` and `zzxx` reach the width-based pager; the bundled dictionary's largest special-symbol group has nine candidates.
+- Clean build, Android Lint, and 30 unit tests passed.
+
+## 0.3.1 - 2026-11-14
+
+### Added
+
+- Show the next Wubi key beside each prefix candidate without committing the hint letter.
+
+### Changed
+
+- Limit each lookup to five candidates and reduce candidate spacing so all five fit more often.
+- Application version increased to 0.3.1 (`versionCode` 4).
+
+## 0.3.0 - 2026-11-14
+
+### Fixed
+
+- Always show the active Wubi code beside Chinese candidates.
+- Fill the candidate list from longer codes sharing the typed prefix, while keeping exact matches first and removing duplicates.
+
+### Changed
+
+- Application version increased to 0.3.0 (`versionCode` 3).
+
+## 0.2.0 - 2026-09-17
+
+### Added
+
+- Guarded X editing layer: A/C/V for select all, copy, and paste.
+- X+J/L/K/I cursor movement with physical key repeat.
+- Adjustable ordinary-letter, Z, and X timing controls plus an X-layer enable switch.
+- X-layer candidate-strip hint and state-machine regression tests.
+
+### Changed
+
+- Application version increased to 0.2.0 (`versionCode` 2).
+- Input timing is captured at key-down so settings cannot change an active press.
+
+### Validation
+
+- X layer requires an empty Wubi buffer and the configured pre-hold interval.
+- Original Z number/symbol mappings remain unchanged, including Z+X → `(`.
+- Clean build, Android Lint, and 24 unit tests passed; 0.2.0 installed on the connected Android 11 Q30 test device.
+
+## 0.1.0 - 2026-09-16
+
+### Added
+
+- Offline physical-keyboard Wubi86 IME with Wubi and English modes.
+- Original Z number/symbol layer, candidate paging, and single-dictionary management.
+- Optional Minimal test dictionary and paged dictionary editor.
+
+### Validation
+
+- Gradle build, Android Lint, and unit tests passed.
+- Android 11 Passport/Q30-class device completed basic installation and input smoke testing.
