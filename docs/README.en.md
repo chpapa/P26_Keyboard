@@ -1,0 +1,51 @@
+# P26_Keyboard
+
+[简体中文](../README.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
+
+An offline Android input method for the **Zinwa P26 physical keyboard**. A single candidate row at the bottom leaves the rest of the display for the app you are typing in.
+
+[Download APK](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [Changelog](../CHANGELOG.md)
+
+## Input modes
+
+| Settings language | Available input | Typical use |
+| --- | --- | --- |
+| 简体中文 | Wubi 86 and English | Continue beyond four keys. Space picks the first visible candidate, and Enter inserts the raw code. |
+| English | English | Tap an offline completion or spelling suggestion to replace the current word. |
+| 日本語 | Japanese and English | Type romaji `nihon` → `日本`. Space picks a conversion, and Enter inserts kana. |
+| 한국어 | Korean and English | Type `dkssud` → `안녕` with the 2-set layout. Space commits with a space, and Enter commits the word. |
+
+Use the globe button in Settings to change the interface and input profile. In the Chinese, Japanese, and Korean profiles, `Z + Space` switches between the primary mode and English.
+
+## Physical keyboard
+
+| Keys | Action |
+| --- | --- |
+| Hold a letter | Type uppercase in Wubi or English, or a doubled consonant in Korean |
+| Hold `Z`, then press a letter | Type a number or symbol. Customize each key with text, a character, or an emoji. |
+| `Z + Enter` | Insert a newline |
+| With an empty composition, hold `X` before `A / C / V` | Select all, copy, or paste |
+| With an empty composition, hold `X` before `J / L / K / I` | Move the cursor left, right, down, or up |
+
+The Wubi candidate row fits words by their rendered width and shows hints for the next letter. English has about **30,000 offline words** and separate switches for next-word predictions, autocorrection on Space, spacing after a candidate, sentence capitalization, and double-space punctuation. Settings include light and dark themes and text and password test fields.
+
+## Dictionaries
+
+Use the **Dictionaries** card to import, export, edit, or reload individual word lists. Imports validate UTF-8 text before replacing the active dictionary.
+
+| Dictionary | Line format | Example |
+| --- | --- | --- |
+| Wubi 86 | `code,candidate1,candidate2` | `gggg,琵琶` |
+| English words | One lowercase word | `keyboard` |
+| English next words | Previous word and candidates separated by tabs | `thank → you` |
+| Japanese | `hiragana,candidate1,candidate2` | `にほん,日本,二本` |
+| Korean | `Hangul,candidate1,candidate2` | `안녕,안녕하세요` |
+
+Japanese conversion works one word at a time. Japanese and Korean come with small starter dictionaries. The English data is documented in the [dictionary notice](../app/src/main/assets/EnglishWords-NOTICE.txt).
+
+## Install and build
+
+1. Download the `.apk` from [GitHub Releases](https://github.com/coffeemirror/P26_Keyboard/releases/latest), install it on the phone, and open **P26_Keyboard**.
+2. In the **System setup** card, enable the input method and choose it as the current keyboard.
+
+Local builds use JDK 21 and Android SDK 36. On Windows, run `.\gradlew.bat testDebugUnitTest assembleDebug` from the repo root. The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.

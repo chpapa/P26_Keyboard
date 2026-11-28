@@ -345,7 +345,7 @@ class SettingsActivity : Activity() {
         startActivityForResult(Intent(action).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/plain"
-            if (!importing) putExtra(Intent.EXTRA_TITLE, "PassportWubi86_${kind.file}")
+            if (!importing) putExtra(Intent.EXTRA_TITLE, "${getString(R.string.app_name)}_${kind.file}")
         }, if (importing) REQUEST_IMPORT else REQUEST_EXPORT)
     }
 

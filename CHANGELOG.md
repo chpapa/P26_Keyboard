@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 - 2026-11-28
+
+- Use P26_Keyboard as the launcher, input method, settings and dictionary export name.
+- Reorganize the README in Simplified Chinese, English, Japanese and Korean.
+- Bump the P26 build to 2.0.1 (version code 18).
+
 ## 2.0 - 2026-11-28
 
 - Group settings into cards with light and dark palettes and a fixed language picker.

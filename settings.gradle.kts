@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PassportWubi86"
+rootProject.name = "P26_Keyboard"
 include(":app")

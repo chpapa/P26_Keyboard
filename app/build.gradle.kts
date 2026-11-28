@@ -11,8 +11,8 @@ android {
         applicationId = "com.passport.wubi86"
         minSdk = 23
         targetSdk = 36
-        versionCode = 17
-        versionName = "2.0"
+        versionCode = 18
+        versionName = "2.0.1"
 
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }

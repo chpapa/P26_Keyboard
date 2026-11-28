@@ -1,66 +1,51 @@
-# Passport Wubi86 2.0
+# P26_Keyboard
 
-BlackBerry Passport Android 改机专用的极简五笔86输入法。主要目标设备为 G99、8GB 内存、Android 16；现有 Android 11 Passport 仅用于基础兼容冒烟。它只显示一行候选栏，主要接收实体键盘事件，离线运行，不申请网络权限。
+**简体中文** · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
 
-完整需求见 [`docs/PassportWubi86_Codex_Handoff.md`](docs/PassportWubi86_Codex_Handoff.md)。
+为 **Zinwa P26 实体键盘**做的离线 Android 输入法。屏幕底部只显示一行候选，主要操作由实体键完成。
 
-## 当前实现
+[下载 APK](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [更新记录](CHANGELOG.md)
 
-- 设置页的「主题」可选跟随系统、浅色和深色，同时应用到设置页、词库编辑页和候选栏。默认跟随系统。
-- 设置页顶部提供普通多行输入和密码掩码测试框。测试内容不保存。
-- 中文界面默认五笔，`Z+Space` 在五笔和英文之间切换。设置页右上角的语言按钮可选择简体中文、English、日本語或한국어。英文配置只输入英文，日语和韩语配置用同一组合键切换本语和英文。
-- 英文模式内置 30,000 个离线词条，点击候选可补全或纠正拼写。「英文输入」有六个独立开关，默认仅开启补全与拼写建议。系统设置等普通搜索框支持手动点选英文候选。输入框请求停用字典建议时，自动大写、双空格出句号与空格纠错继续遵循该限制。
-- 英文可选点候选后加空格、快速双按实体空格输入句号、句首自动大写、下一词联想和空格自动纠错。只有两个独立的实体空格按键才可触发句号。空格自动纠错保留词库已有词和不确定的拼写。
-- 英文词库和联想数据基于 SymSpell v6.7.3。来源与许可随 APK 收录在 assets/EnglishWords-NOTICE.txt。
-- 四码不自动提交，无候选也能继续输入；Space 选当前页首项，Enter 原样提交编码。
-- Z 短按为 `z`，单独保持 1 秒为 `Z`，按住 Z 加第二键进入 Fn 层。
-- 在「设置 → Z 数字／符号层 → 自定义 Z 组合键」选择任一字母键，可将输出改成字符、表情或单行短文本。保存后下一次按住 Z 生效，候选栏提示同步更新，可单键或整层恢复默认。
-- 其他字母单独保持 450 ms 输出大写。
-- 编码为空时，先按住 X 约 250 ms 进入编辑层：A/C/V 为全选/复制/粘贴，J/L/K/I 为左/右/下/上移动光标。
-- 设置页可调整普通字母、Z、X 的按压时长，并可关闭 X 编辑层；新设置从下一次按键生效。
-- 编码始终显示；精确编码候选完整保留，并用同前缀词条补足至最多 20 个。候选栏按每个候选的实际排版宽度尽量放满，放不下时用左右按钮翻页；非精确候选旁以小号蓝字提示下一键。
-- Android 16 及以上请求隐藏输入法导航栏中的地球键。需要切换时，可从应用设置打开输入法选择器，或点左侧「五／EN」（系统要求提供切换入口时）。
-- 各词库分别支持 UTF-8 TXT 导入替换、导出、分页编辑和重新加载。导入前验证文件格式。
-- 新装默认使用手机优化的 Minimal 词库。升级或重启会保留各 Android 用户的活动词库。`release/` 提供可单独导入的同版 TXT。
-- Minimal 补充了花儿五笔符号码表，可用 `zzts` 输入常用特殊符号、`zzxx` 输入小写希腊字母、`zzxd` 输入大写希腊字母、`zzsx` 输入数学符号、`ofhb` 输入货币符号。升级后可导入新版 Minimal 使用新增符号。
-- Debug 构建通过 `PassportKey` 标签记录物理按键映射，不记录输入框正文。
+## 输入方式
 
-## 日语、韩语和词库
+| 设置语言 | 可用输入 | 常用操作 |
+| --- | --- | --- |
+| 简体中文 | 五笔 86、英文 | 四码也可继续输入。空格选当前页首项，回车提交原始编码 |
+| English | 英文 | 离线补全和拼写建议。点选候选替换当前单词 |
+| 日本語 | 日语、英文 | 罗马字 `nihon` → `日本`。空格选候选，回车提交假名 |
+| 한국어 | 韩语、英文 | 两式键盘 `dkssud` → `안녕`。空格提交并加空格，回车只提交 |
 
-- 日语用罗马字输入，如 `nihon`。候选栏显示词库匹配、平假名和片假名。用 Space 选择当前页首项，Enter 提交平假名。一次转换当前读音，长句可按词提交。
-- 韩语用两式键盘，如 `dkssud` 输入「안녕」。Space 提交并加空格，Enter 仅提交。用 Shift 或长按输入双辅音，候选可直接点选。
-- 日语、韩语均附少量测试词条。组字本身可离线使用，日语汉字转换和韩语扩展候选取决于当前词库。
-- 五笔格式为每行 `编码,候选1,候选2`。日语、韩语使用相同分隔形式，首列分别为平假名读音、韩文读音。
-- 英文词库每行一个小写单词，靠前的词优先。下一词词库每行以 Tab 分隔前一个词和候选词。支持空行和以 `#` 开头的注释行。
+在设置页右上角点地球图标切换语言。中文、日语和韩语配置可用 `Z + Space` 在本语与英文间切换。
 
-## 构建
+## 实体键盘
 
-已验证环境：Android Gradle Plugin 8.10.0、Gradle 8.11.1、Kotlin 2.2.10、JDK 21、compileSdk/targetSdk 36。
+| 按键 | 用途 |
+| --- | --- |
+| 长按字母 | 五笔和英文可输入大写，韩语可输入双辅音 |
+| 按住 `Z` 再按字母 | 输入数字或符号。每个键可自定义字符、表情或短文本 |
+| `Z + Enter` | 换行 |
+| 无待选编码时预按 `X`，再按 `A / C / V` | 全选、复制、粘贴 |
+| 无待选编码时预按 `X`，再按 `J / L / K / I` | 光标左、右、下、上 |
 
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat testDebugUnitTest assembleDebug
-```
+五笔候选按实际宽度排版，并提示继续输入的字母。英文内置约 **30,000 词**，可单独开启下一词联想、空格纠错、选词后加空格、句首大写和双空格句号。设置按用途分块，提供浅色、深色、跟随系统和两个输入测试框。
 
-调试 APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。
+## 词库
 
-## 安装与启用
+在「词库」中选条目即可导入、导出、分页编辑或重载。导入时先校验 UTF-8 文本，再替换当前词库。
 
-```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
-```
+| 词库 | 每行格式 | 示例 |
+| --- | --- | --- |
+| 五笔 86 | `编码,候选1,候选2` | `gggg,琵琶` |
+| 英文单词 | 一个小写单词 | `keyboard` |
+| 英文下一词 | 前词和候选用 Tab 分隔 | `thank → you` |
+| 日语 | `平假名读音,候选1,候选2` | `にほん,日本,二本` |
+| 韩语 | `韩文读音,候选1,候选2` | `안녕,안녕하세요` |
 
-安装后打开“Passport Wubi86”，按设置页的两步启用并选择输入法。连接 Passport 前先执行 `adb devices` 确认授权。
+日语按词转换，日语和韩语附小型入门词库。英文词库来源见 [词库声明](app/src/main/assets/EnglishWords-NOTICE.txt)。
 
-## 词库格式
+## 安装与构建
 
-```text
-编码,候选1,候选2...
-```
+1. 在 [GitHub Releases](https://github.com/coffeemirror/P26_Keyboard/releases/latest) 下载 `.apk`，在手机上安装并打开 **P26_Keyboard**。
+2. 在「系统设置」卡片中启用本输入法，然后选为当前输入法。
 
-编码为小写 `a-z`，空行和 `#` 开头的注释忽略。同编码多行按出现顺序合并。ASCII 逗号候选使用 `zzm,,` 形式。V1 不是完整 CSV：引号和反斜杠是字面字符。
-
-## 实机验证
-
-按 [`docs/device-keymap.md`](docs/device-keymap.md) 记录最终 G99/Android 16 ROM 的 Linux 输入事件与 Android KeyEvent 对照。现有 Android 11 Passport/Q30 测试机已完成安装、IME 注册、设置页、候选栏和分页编辑器冒烟；ADB 注入不能代替最终物理组合键验证。
+本地构建使用 JDK 21 和 Android SDK 36。在 Windows 项目根目录运行 `.\gradlew.bat testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。实机记录见 [按键验证笔记](docs/device-keymap.md)。
