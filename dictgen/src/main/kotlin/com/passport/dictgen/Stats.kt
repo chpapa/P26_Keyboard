@@ -30,7 +30,7 @@ object Stats {
         line("sources.lock sha256: ${model.sourcesLockHash}")
         line("self-check: " + if (failures.isEmpty()) "passed" else "FAILED")
         failures.forEach { line("  FAILED: $it") }
-        line("benchmark core set: not run (arrives with M3)")
+        line("benchmark core set: " + if (inputs.bench == null) "not run (no case files given)" else "run against the baseline as part of the self-check")
         line()
 
         line("Vocabulary")

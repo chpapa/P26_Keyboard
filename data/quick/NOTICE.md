@@ -30,7 +30,7 @@ will be updated in the same change.
 | [rime-essay](https://github.com/rime/rime-essay/tree/d95eeae056df429ecf993038c325a216f0b28c5b) `essay.txt` | commit d95eeae | LGPL-3.0 | word and character weights |
 | [rime-cantonese](https://github.com/rime/rime-cantonese/tree/259f0e48bba840c3a2e0d117539e96937f3d89bc) `essay-cantonese.txt` | commit 259f0e4 | CC BY 4.0; derived from rime-essay (LGPL-3.0) | Cantonese word and character weights |
 | [CanCLID rime-cantonese-upstream](https://github.com/CanCLID/rime-cantonese-upstream/tree/4cb67a486312e5f0f13cc842433617104d75de87) `word.csv` | commit 4cb67a4 | CC BY 4.0 | lexicon entries (words only; the Jyutping column is not used) |
-| [OpenCC](https://github.com/BYVoid/OpenCC/tree/e527f74fb3074be6e3ef7b3ccf79ce0153ccd00d) `HKVariants.txt`, `HKVariantsPhrases.txt` | commit e527f74 | Apache-2.0 | build-time normalisation to Hong Kong character forms (`t2hk`); the tables are not shipped |
+| [OpenCC](https://github.com/BYVoid/OpenCC/tree/e527f74fb3074be6e3ef7b3ccf79ce0153ccd00d) `HKVariants.txt`, `HKVariantsPhrases.txt` | commit e527f74 | Apache-2.0 | build-time normalisation to Hong Kong character forms (`t2hk`); a pair is turned round where the words.hk character counts show that Hong Kong usage prefers the other form (說, 衛, 搵, …; listed in the Stage A report); the tables are not shipped |
 | `app/src/main/assets/EnglishWords.txt` (SymSpell v6.7.3 frequency dictionary) | file of this repository | MIT and others, see `app/src/main/assets/EnglishWords-NOTICE.txt` | English word list |
 
 Hand-written for this project and dedicated to the public domain (CC0-1.0): `en-hk.tsv`,

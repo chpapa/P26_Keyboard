@@ -1,0 +1,128 @@
+# Benchmark core set of the 速成 + English decoder. Hand-written for this project. Licence of this file: CC0-1.0.
+# It re-expresses the cases of docs/research/03-algorithm-and-db.md section 7.2 for the interaction of
+# docs/research/05-implementation-plan.md: a case is one run of letters, the expected text is the candidate
+# that covers the whole run. Spaces, digits and punctuation end a run, so they appear only as left context.
+# Chinese in braces is typed with the codes of the table under test; other letters are typed as written.
+# This set gates the build against baseline.tsv (see NOTICE in that file's header).
+# columns (tab-separated): keys-template	expected text	tags	optional left context
+# --- basic: whole words and short sentences ---
+{你好嗎}	你好嗎	basic
+{你好}	你好	basic
+{多謝}	多謝	basic
+{多謝你}	多謝你	basic,function-word
+{香港}	香港	basic
+{今日}	今日	basic
+{我今日好忙}	我今日好忙	basic,segmentation
+{唔該}	唔該	basic,cantonese
+{唔好意思}	唔好意思	basic,cantonese
+{點解}	點解	basic,cantonese
+{而家}	而家	basic,cantonese
+{冇問題}	冇問題	basic,cantonese
+{早晨}	早晨	basic
+{生日快樂}	生日快樂	basic
+{新年快樂}	新年快樂	basic
+{恭喜發財}	恭喜發財	basic
+{香港人}	香港人	basic
+{對不起}	對不起	basic,written
+{為什麼}	為什麼	basic,written
+{沒有問題}	沒有問題	basic,written,segmentation
+{今天天氣很好}	今天天氣很好	written,segmentation
+{請問}	請問	basic,written
+{我愛你}	我愛你	basic
+{好耐冇見}	好耐冇見	cantonese,segmentation
+{辛苦晒}	辛苦晒	cantonese
+{收到}	收到	basic
+{明白}	明白	basic
+# --- Cantonese sentences; several need bigrams ---
+{你食咗飯未}	你食咗飯未	cantonese,function-word,segmentation
+{我哋一齊去睇戲}	我哋一齊去睇戲	cantonese,segmentation
+{聽日得唔得閒食飯}	聽日得唔得閒食飯	cantonese,segmentation
+{銅鑼灣地鐵站等}	銅鑼灣地鐵站等	segmentation,function-word
+{你喺邊度}	你喺邊度	cantonese,function-word
+{做緊乜嘢}	做緊乜嘢	cantonese
+{今晚食乜}	今晚食乜	cantonese
+{聽日見}	聽日見	cantonese
+{我返工先}	我返工先	cantonese,segmentation
+{唔使客氣}	唔使客氣	cantonese
+{我的}	我的	function-word,same-code
+{我哋}	我哋	cantonese,function-word
+{佢哋}	佢哋	cantonese
+{係咪}	係咪	cantonese,function-word
+{有冇}	有冇	cantonese
+{點見}	點見	context	今晚7
+{今晚}	今晚	basic
+# --- one code, several common characters ---
+{我}	我	single,short
+{的}	的	single,short,function-word
+{等}	等	single,short
+{你}	你	single,short
+{係}	係	single,short,function-word
+{咗}	咗	single,short,function-word
+{咁}	咁	single,short,function-word
+{做}	做	single,short
+{好}	好	single,short
+{今}	今	single,short
+{人}	人	single,short,one-letter
+{日}	日	single,short,one-letter
+{一}	一	single,short,one-letter
+{大}	大	single,short,one-letter
+{部}	部	single,context	買3
+# --- Chinese words whose codes spell an English word ---
+{聽日}	聽日	collision
+{日本}	日本	collision
+{人生}	人生	collision
+{一早}	一早	collision
+{我嚟}	我嚟	collision,ambiguous
+{分開}	分開	collision,ambiguous
+# --- English that Space would also give; the candidate matters for casing and mixed runs ---
+hello	hello	english
+hire	hire	english,ambiguous
+chat	chat	english,ambiguous
+on	on	english,short,ambiguous	turn 
+meeting	meeting	english
+ok	OK	english,short,hk-english
+iphone	iPhone	english,hk-english,casing	買3部
+whatsapp	WhatsApp	english,hk-english,casing
+mtr	MTR	english,hk-english,casing
+dont	don't	english,apostrophe
+im	I'm	english,apostrophe,short
+i	I	english,one-letter,short	yes 
+# --- mixed, no space ---
+{你好嗎}hello	你好嗎hello	mixed
+hello{你好嗎}	hello你好嗎	mixed,english-first
+{聽日}meeting{改期}	聽日meeting改期	mixed
+{我用}iphone	我用iPhone	mixed,hk-english,casing
+{好}ok	好OK	mixed,short,hk-english
+{請}call{我}	請call我	mixed
+whatsapp{我}	WhatsApp我	mixed,english-first,hk-english,casing
+{我喺}mtr{等你}	我喺MTR等你	mixed,hk-english,casing
+{好}hea	好hea	mixed,hk-english
+sorry{我遲到}	sorry我遲到	mixed,english-first
+{幫我}check{吓}	幫我check吓	mixed,particle
+{我}send{咗}email{畀你}	我send咗email畀你	mixed,particle
+{去}gym	去gym	mixed,short
+{開}meeting	開meeting	mixed
+{食}lunch	食lunch	mixed
+# --- English followed by an aspect marker or particle ---
+{我}book{咗枱}	我book咗枱	mixed,particle
+{佢話}ok{啦}	佢話OK啦	mixed,particle,hk-english
+ok{啦}	OK啦	mixed,particle,english-first,hk-english
+sorry{呀}	sorry呀	mixed,particle,english-first
+book{咗}	book咗	mixed,particle,english-first
+call{緊}	call緊	mixed,particle,english-first
+{你}ok{嗎}	你OK嗎	mixed,particle,hk-english
+bye{啦}	bye啦	mixed,particle,english-first
+# --- capitals force English and are kept as typed ---
+Hi	Hi	capital,short
+Hello{你好}	Hello你好	capital,mixed,english-first
+OK{啦}	OK啦	capital,mixed,particle
+{我喺}MTR	我喺MTR	capital,mixed
+Peter{你好}	Peter你好	capital,mixed,literal
+{多謝}Peter	多謝Peter	capital,mixed,literal
+{同}Amy{食飯}	同Amy食飯	capital,mixed,literal
+{我}Love{你}	我Love你	capital,mixed
+Whatsapp	Whatsapp	capital,casing
+ABC	ABC	capital,literal
+{去}Japan	去Japan	capital,mixed
+{怎樣}	怎樣	basic,written,variant
+{贏咗}	贏咗	cantonese,variant

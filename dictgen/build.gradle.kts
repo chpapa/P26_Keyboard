@@ -19,6 +19,11 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+// The benchmark runner lives in :quickcore (source set "bench"). Stage B runs its core set as a
+// self-check, so the same sources are compiled into this tool; :quickcore's main code stays free
+// of :dictgen and no project dependency points back from :quickcore.
+sourceSets["main"].kotlin.srcDir(rootProject.layout.projectDirectory.dir("quickcore/src/bench/kotlin"))
+
 application {
     mainClass.set("com.passport.dictgen.MainKt")
 }
@@ -26,6 +31,7 @@ application {
 val quickDataDir = rootProject.layout.projectDirectory.dir("data/quick")
 val quickBin = layout.buildDirectory.file("generated/quickAssets/quick.bin")
 val reportsDir = layout.buildDirectory.dir("reports/dictgen")
+val quickBenchDir = quickDataDir.dir("bench")
 
 // Stage A: run by a maintainer when the upstream sources change. Needs the network unless every
 // pinned file is already in the cache. Rewrites the text intermediates under data/quick/.
@@ -55,7 +61,8 @@ tasks.register<JavaExec>("prepareQuickData") {
 }
 
 // Stage B: offline and deterministic. Compiles data/quick/* into quick.bin and writes stats.txt.
-// M2 registers the output directory as an assets source of :app; nothing depends on this task yet.
+// It also runs the benchmark core set (data/quick/bench/core.tsv) against baseline.tsv and fails on a
+// regression. -PquickBenchUpdateBaseline skips that gate so :quickcore:quickBench can rewrite the baseline.
 tasks.register<JavaExec>("compileQuickData") {
     group = "quick data"
     description = "Compiles data/quick/* into build/generated/quickAssets/quick.bin and checks it with the runtime reader."
@@ -68,15 +75,22 @@ tasks.register<JavaExec>("compileQuickData") {
             "quick-table.tsv", "zh-words.tsv", "en-words.tsv", "en-hk.tsv", "particles.txt", "sources.lock",
         ).map { quickDataDir.file(it) },
     ).withPropertyName("quickData").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    val benchGate = !providers.gradleProperty("quickBenchUpdateBaseline").isPresent
+    inputs.property("benchGate", benchGate)
+    if (benchGate) {
+        inputs.files(quickBenchDir.file("core.tsv"), quickBenchDir.file("baseline.tsv"))
+            .withPropertyName("benchGateFiles").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    }
     outputs.file(quickBin).withPropertyName("quickBin")
     outputs.file(stats).withPropertyName("stats")
     val dataDir = quickDataDir.asFile
+    val benchDir = quickBenchDir.asFile
     doFirst {
         args = listOf(
             "compile",
             "--data", dataDir.path,
             "--out", quickBin.get().asFile.path,
             "--stats", stats.get().asFile.path,
-        )
+        ) + if (benchGate) listOf("--bench", benchDir.path) else emptyList()
     }
 }

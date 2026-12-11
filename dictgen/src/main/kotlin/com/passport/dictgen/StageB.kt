@@ -3,23 +3,35 @@ package com.passport.dictgen
 import com.passport.quickcore.QuickFormat
 import com.passport.quickcore.QuickVariant
 import com.passport.quickcore.StaticModel
+import com.passport.quickcore.bench.CodeTable
+import com.passport.quickcore.bench.QuickBench
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.ln
 
-/** Model constants written to the CLSS section. Starting values from the algorithm report; M3 tunes them. */
+/**
+ * Model constants. The switch and backoff costs go to the CLSS section; the others shape the English
+ * costs. Tuned in M3 on the benchmark core set (`./gradlew :quickcore:quickBench`); the values before
+ * that were zhToEn 3.0 and hkTierRanks 200 / 1500 / 6000, with contractions at their list rank.
+ */
 class ModelParams(
     /** Chinese to English inside a run, in nats. */
-    val zhToEn: Double = 3.0,
+    val zhToEn: Double = 1.5,
     /** English back to Chinese inside a run, in nats. */
     val enToZh: Double = 1.5,
     /** Added to the unigram cost when a bigram is not stored, in nats. */
-    val backoff: Double = 0.9,
+    val backoff: Double = 1.25,
     /** English word probability from its rank: P = zipfScale / (rank + zipfShift). */
     val zipfScale: Double = 0.08,
     val zipfShift: Double = 2.0,
     /** Rank equivalents of the tiers of en-hk.tsv. */
-    val hkTierRanks: List<Int> = listOf(200, 1500, 6000),
+    val hkTierRanks: List<Int> = listOf(20, 150, 1000),
+    /**
+     * Rank equivalent of a word written with an apostrophe (don't, I'm, that's). The source list has
+     * no frequency for them and puts them all at its very end, which made them cost more than any
+     * other word.
+     */
+    val contractionRank: Int = 300,
 )
 
 class StageBInputs(
@@ -29,7 +41,12 @@ class StageBInputs(
     val enHk: List<EnHkRow>,
     val particles: List<String>,
     val sourcesLockHash: ByteArray,
+    /** The benchmark core set and its baseline; null skips the gate (unit tests, baseline updates). */
+    val bench: BenchGateInputs? = null,
 )
+
+/** Text of `data/quick/bench/core.tsv` and `baseline.tsv`. */
+class BenchGateInputs(val coreCases: String, val baseline: String)
 
 class StageBResult(val bytes: ByteArray, val stats: String, val failures: List<String>)
 
@@ -107,7 +124,8 @@ object StageB {
         val english = java.util.TreeMap<String, QuickBinContent.English>()
         for (e in inputs.english) {
             val old = english[e.key]
-            if (old == null || englishCost(e.rank) < old.cost) english[e.key] = QuickBinContent.English(e.key, e.surface, englishCost(e.rank), 0)
+            val cost = englishCost(if ('\'' in e.surface) minOf(e.rank, params.contractionRank) else e.rank)
+            if (old == null || cost < old.cost) english[e.key] = QuickBinContent.English(e.key, e.surface, cost, 0)
         }
         for (e in inputs.enHk) {
             val tierCost = englishCost(params.hkTierRanks[e.tier - 1])
@@ -139,12 +157,18 @@ object StageB {
         val compiled = compile(inputs, params)
         val bytes = QuickBinWriter.write(compiled.content)
         val model = StaticModel.open(ByteBuffer.wrap(bytes))
-        val failures = SelfCheck.run(model) + SelfCheck.benchmarkGate(model)
+        val failures = SelfCheck.run(model) + SelfCheck.benchmarkGate(model, inputs)
         return StageBResult(bytes, Stats.render(inputs, model, compiled.skippedLongKeys, failures), failures)
     }
 
-    fun readInputs(dataDir: File): StageBInputs {
+    fun readInputs(dataDir: File, benchDir: File? = null): StageBInputs {
         fun text(name: String) = File(dataDir, name).readText(Charsets.UTF_8)
+        val bench = benchDir?.let {
+            BenchGateInputs(
+                File(it, SelfCheck.CORE_CASES).readText(Charsets.UTF_8),
+                File(it, SelfCheck.BASELINE).readText(Charsets.UTF_8),
+            )
+        }
         return StageBInputs(
             chars = Intermediates.parseQuickTable(text(Intermediates.QUICK_TABLE)),
             words = Intermediates.parseWords(text(Intermediates.ZH_WORDS)),
@@ -152,11 +176,13 @@ object StageB {
             enHk = Intermediates.parseEnHk(text(Intermediates.EN_HK)),
             particles = Intermediates.parseParticles(text(Intermediates.PARTICLES)),
             sourcesLockHash = SourcesLock.read(File(dataDir, SourcesLock.FILE_NAME)).hash(),
+            bench = bench,
         )
     }
 
-    fun run(dataDir: File, out: File, statsFile: File, log: (String) -> Unit) {
-        val result = build(readInputs(dataDir))
+    /** [benchDir] holds the benchmark core set and baseline; null compiles without the benchmark gate. */
+    fun run(dataDir: File, benchDir: File?, out: File, statsFile: File, log: (String) -> Unit) {
+        val result = build(readInputs(dataDir, benchDir))
         statsFile.parentFile.mkdirs()
         statsFile.writeText(result.stats, Charsets.UTF_8)
         if (result.failures.isNotEmpty()) {
@@ -239,10 +265,24 @@ object SelfCheck {
         return failures
     }
 
+    const val CORE_CASES = "core.tsv"
+    const val BASELINE = "baseline.tsv"
+
     /**
-     * Hook for M3: run the benchmark core set against the decoder here and return one message per
-     * regression. Stage B fails when the list is not empty.
+     * Runs the benchmark core set through the decoder with the compiled model and returns one
+     * message per case that fell into a worse class than the committed baseline records. Stage B
+     * fails when the list is not empty, so a data or constant change that breaks a core case cannot
+     * be packaged. The same check runs as `CoreBenchGateTest` in `:quickcore`.
      */
-    @Suppress("UNUSED_PARAMETER")
-    fun benchmarkGate(model: StaticModel): List<String> = emptyList()
+    fun benchmarkGate(model: StaticModel, inputs: StageBInputs): List<String> {
+        val bench = inputs.bench ?: return emptyList()
+        val tables = QuickVariant.values().map { variant ->
+            CodeTable(
+                variant,
+                inputs.chars.associate { it.char to (if (variant == QuickVariant.CJ3) it.cj3 else it.cj5)[0] },
+                inputs.chars.associate { it.char to it.freq },
+            )
+        }
+        return QuickBench.coreGate(model, tables, bench.coreCases, bench.baseline)
+    }
 }

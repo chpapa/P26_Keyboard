@@ -8,7 +8,7 @@ private fun usage(): Nothing {
         """
         usage:
           prepare --cache <dir> --data <dir> --english-words <file> --report <file> [--update-lock]
-          compile --data <dir> --out <file> --stats <file>
+          compile --data <dir> --out <file> --stats <file> [--bench <dir>]
         """.trimIndent(),
     )
     exitProcess(2)
@@ -39,7 +39,7 @@ fun main(args: Array<String>) {
                 updateLock = "--update-lock" in switches,
                 log = log,
             )
-            "compile" -> StageB.run(file("--data"), file("--out"), file("--stats"), log)
+            "compile" -> StageB.run(file("--data"), options["--bench"]?.let(::File), file("--out"), file("--stats"), log)
             else -> usage()
         }
     } catch (e: IllegalStateException) {

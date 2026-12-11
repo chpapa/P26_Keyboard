@@ -1195,9 +1195,9 @@
 先	hu	hu	1737144	h
 光	fu	fu	191867	h
 克	ju	ju	23073	h
-兌	cu	cu	0	h
+兌	cu	cu	4663	h
 免	nu	nu	70187	h
-兑	cu	cu	4663	hv
+兑	cu	cu	0	hv
 兒	hu	hu	88401	h
 兔	ni	ni	6747	h
 兕	su	su	843	h
@@ -4041,7 +4041,7 @@
 悁	pb	pb	514	-
 悃	pd	pd	757	-
 悄	pb	pb	4446	h
-悅	pu	pu	0	h
+悅	pu	pu	10302	h
 悆	op	op	692	-
 悇	pd	pd	648	-
 悈	pt	pt	651	-
@@ -4066,7 +4066,7 @@
 悢	pv	pv	753	-
 患	lp	lp	13513	h
 悤	hp	hp	453	-
-悦	pu	pu	10302	hv
+悦	pu	pu	0	hv
 悧	pn	pn	653	-
 您	op	op	197466	h
 悰	pf	pf	658	-
@@ -4376,8 +4376,8 @@
 戲	yi	yi	121578	h
 戳	si	si	2523	h
 戴	jc	jc	130501	h
-戶	hs	hs	0	-
-户	is	is	22911	h
+戶	hs	hs	22911	-
+户	is	is	0	h
 戹	in	in,hn	439	-
 戺	hu	hu,iu	510	-
 戽	hj	hj,ij	639	-
@@ -4722,7 +4722,7 @@
 揹	qb	qb	8507	-
 揻	qv	qv	0	-
 揼	qe	qe	6339	-
-揾	qt	qt	877769	-
+揾	qt	qt	0	-
 搆	qb	qb	3	-
 搇	qv	qv	412	-
 搉	qg	qg	522	-
@@ -4764,7 +4764,7 @@
 搲	qo	qo	2136	-
 搳	qr	qr	439	-
 搴	jq	jq	920	-
-搵	qt	qt	0	-
+搵	qt	qt	877769	-
 搶	qr	qr	64465	h
 搷	qc	qc	554	-
 搸	qd	qd	445	-
@@ -6706,7 +6706,7 @@
 渦	er	er	2119	h
 渧	eb	eb	733	-
 渨	ev	ev	437	-
-温	et	et	70043	h
+温	et	et	0	h
 渪	eb	eb	444	-
 渫	ed	ed	801	-
 測	en	en	29612	h
@@ -6808,7 +6808,7 @@
 溦	ek	ek	775	v
 溧	ed	ed	900	-
 溪	ek	ek	2759	h
-溫	et	et	0	-
+溫	et	et	70043	-
 溮	eb	eb	713	v
 溯	eb	eb	3174	h
 溰	et	et	420	v
@@ -9080,13 +9080,13 @@
 稂	hv	hv	623	-
 稃	hd	hd	662	-
 稄	he	he	387	-
-稅	hu	hu	0	h
+稅	hu	hu	13020	h
 稈	hj	hj	1173	h
 稊	hh	hh	580	-
 程	hg	hg	141613	h
 稌	hd	hd	469	-
 稍	hb	hb	29401	h
-税	hu	hu	13020	hv
+税	hu	hu	0	hv
 稐	hb	hb	355	-
 稑	hg	hg	447	-
 稒	hr	hr	393	-
@@ -10359,12 +10359,12 @@
 脧	be	be	702	-
 脩	ob	ob	1007	h
 脪	bb	bb	680	-
-脫	bu	bu	0	h
+脫	bu	bu	38855	h
 脬	bd	bd	658	-
 脭	bg	bg	669	-
 脯	bb	bb	1933	h
 脰	bt	bt	724	-
-脱	bu	bu	38855	h
+脱	bu	bu	0	h
 脲	be	be	1186	-
 脴	br	br	549	-
 脷	bn	bn	7950	-
@@ -11013,7 +11013,7 @@
 葮	te	te	714	-
 葯	ti	ti	511	-
 葰	te	te	845	-
-葱	tp	tp	6670	h
+葱	tp	tp	0	h
 葲	te	te	519	-
 葳	tv	tv	1026	-
 葴	tr	tr	450	-
@@ -11160,7 +11160,7 @@
 蔡	tf	tf	7081	h
 蔣	ti	ti	14126	h
 蔤	tu	tu	604	-
-蔥	tp	tp	0	-
+蔥	tp	tp	6670	-
 蔦	tf	tf	1070	-
 蔧	tm	tm,ts	396	-
 蔨	tu	tu	478	-
@@ -11335,7 +11335,7 @@
 藰	tn	tn	525	-
 藱	ti	ti	263	-
 藲	tr	tr	448	-
-藴	tt	tt	5507	v
+藴	tt	tt	0	v
 藶	tm	tm	834	-
 藷	ta	ta	2	-
 藸	ta	ta	741	-
@@ -11354,7 +11354,7 @@
 蘆	tt	tt	3705	h
 蘇	td	td	19970	h
 蘉	te	te	390	-
-蘊	tt	tt	0	h
+蘊	tt	tt	5507	h
 蘋	tc	tc	13779	h
 蘌	tf	tf	315	-
 蘍	ts	ts	316	-
@@ -11833,9 +11833,9 @@
 街	hn	hn	318715	h
 衙	hn	hn	2615	h
 衚	hn	hn	0	-
-衛	hn	hn	0	h
+衛	hn	hn	30089	h
 衝	hn	hn	81479	h
-衞	hn	hn	30089	-
+衞	hn	hn	0	-
 衠	hn	hn	434	-
 衡	hn	hn	17156	h
 衢	hn	hn	1044	h
@@ -12273,9 +12273,9 @@
 誧	yb	yb	477	-
 誨	yy	yy	2317	h
 誩	yr	yr	761	-
-說	yu	yu	0	h
+說	yu	yu	618203	h
 誫	yv	yv	393	-
-説	yu	yu	618203	h
+説	yu	yu	0	h
 誯	ya	ya	532	-
 誰	yg	yg	64727	h
 課	yd	yd	47702	h
@@ -13709,7 +13709,7 @@
 銮	yc	yc	0	-
 銱	cb	cb	698	-
 銲	cj	cj	387	-
-銳	cu	cu	0	h
+銳	cu	cu	7286	h
 銴	qc	qc	455	-
 銵	ch	ch	349	-
 銶	ce	ce	8	-
@@ -13761,7 +13761,7 @@
 鋪	cb	cb	59988	h
 鋫	hc	hc	376	-
 鋬	qc	qc	544	-
-鋭	cu	cu	7286	hv
+鋭	cu	cu	0	hv
 鋮	cs	cs	972	-
 鋯	cr	cr	1109	-
 鋰	cg	cg	1504	-
@@ -14158,8 +14158,8 @@
 閭	ar	ar	1032	h
 閮	ag	ag	786	-
 閰	ax	ax	713	-
-閱	au	au	0	h
-閲	au	au	14157	hv
+閱	au	au	14157	h
+閲	au	au	0	hv
 閵	ag	ag	491	-
 閶	aa	aa	887	-
 閷	ko	ko	558	-
