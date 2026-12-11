@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "P26_Keyboard"
-include(":app")
+include(":app", ":quickcore", ":dictgen")

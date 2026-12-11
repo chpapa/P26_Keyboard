@@ -1,0 +1,248 @@
+package com.passport.dictgen
+
+import com.passport.quickcore.QuickFormat
+import com.passport.quickcore.QuickVariant
+import com.passport.quickcore.StaticModel
+import java.io.File
+import java.nio.ByteBuffer
+import kotlin.math.ln
+
+/** Model constants written to the CLSS section. Starting values from the algorithm report; M3 tunes them. */
+class ModelParams(
+    /** Chinese to English inside a run, in nats. */
+    val zhToEn: Double = 3.0,
+    /** English back to Chinese inside a run, in nats. */
+    val enToZh: Double = 1.5,
+    /** Added to the unigram cost when a bigram is not stored, in nats. */
+    val backoff: Double = 0.9,
+    /** English word probability from its rank: P = zipfScale / (rank + zipfShift). */
+    val zipfScale: Double = 0.08,
+    val zipfShift: Double = 2.0,
+    /** Rank equivalents of the tiers of en-hk.tsv. */
+    val hkTierRanks: List<Int> = listOf(200, 1500, 6000),
+)
+
+class StageBInputs(
+    val chars: List<CharRow>,
+    val words: List<WordRow>,
+    val english: List<EnglishRow>,
+    val enHk: List<EnHkRow>,
+    val particles: List<String>,
+    val sourcesLockHash: ByteArray,
+)
+
+class StageBResult(val bytes: ByteArray, val stats: String, val failures: List<String>)
+
+object StageB {
+    /** Display order of characters under one code: frequency, then kHKGlyph, then code point. */
+    val charOrder: Comparator<CharRow> =
+        compareBy<CharRow>({ -it.freq }, { if (it.hkCommon) 0 else 1 }, { it.char.codePointAt(0) })
+
+    private fun primaryKey(word: String, table: Map<String, CharRow>, variant: QuickVariant): String {
+        val sb = StringBuilder()
+        var i = 0
+        while (i < word.length) {
+            val n = Character.charCount(word.codePointAt(i))
+            val row = table[word.substring(i, i + n)]
+                ?: throw IllegalArgumentException("zh-words.tsv: '${word}' has a character that is not in quick-table.tsv")
+            sb.append((if (variant == QuickVariant.CJ3) row.cj3 else row.cj5)[0])
+            i += n
+        }
+        return sb.toString()
+    }
+
+    class Compiled(val content: QuickBinContent, val skippedLongKeys: Int)
+
+    fun compile(inputs: StageBInputs, params: ModelParams = ModelParams()): Compiled {
+        val table = inputs.chars.associateBy { it.char }
+        for (w in inputs.words) require(!isSingleCodePoint(w.word)) { "zh-words.tsv: single character '${w.word}' belongs in quick-table.tsv" }
+
+        // Vocabulary: characters and words in one id space, sorted by text.
+        class Entry(val text: String, val count: Long, val flags: Int)
+        val entries = ArrayList<Entry>(inputs.chars.size + inputs.words.size)
+        for (c in inputs.chars) {
+            var flags = QuickFormat.WORD_FLAG_CHAR
+            if (c.hkCommon) flags = flags or QuickFormat.WORD_FLAG_HK_COMMON
+            if (c.freq == 0L) flags = flags or QuickFormat.WORD_FLAG_NO_COUNT
+            entries.add(Entry(c.char, c.freq, flags))
+        }
+        for (w in inputs.words) entries.add(Entry(w.word, w.count, 0))
+        entries.sortBy { it.text }
+        // An entry without evidence counts as half an occurrence; that cost is also the stored floor.
+        val total = entries.sumOf { if (it.count > 0) it.count.toDouble() else 0.5 }
+        fun cost(count: Long): Int = QuickFormat.quantizeCost(ln(total / (if (count > 0) count.toDouble() else 0.5)))
+        val words = entries.map { QuickBinContent.Word(it.text, cost(it.count), it.flags) }
+        val ids = HashMap<String, Int>(entries.size * 2)
+        entries.forEachIndexed { i, e -> ids[e.text] = i }
+
+        val codeLists = LinkedHashMap<QuickVariant, Map<String, IntArray>>()
+        for (variant in QuickVariant.values()) {
+            val byCode = HashMap<String, MutableList<CharRow>>()
+            for (c in inputs.chars) for (code in if (variant == QuickVariant.CJ3) c.cj3 else c.cj5) {
+                byCode.getOrPut(code) { ArrayList() }.add(c)
+            }
+            codeLists[variant] = byCode.mapValues { (_, rows) ->
+                rows.sortedWith(charOrder).map { ids.getValue(it.char) }.toIntArray()
+            }
+        }
+
+        // One row when both variants give the same key, two rows otherwise.
+        val both = QuickFormat.PHRASE_FLAG_CJ3 or QuickFormat.PHRASE_FLAG_CJ5
+        val phrases = ArrayList<QuickBinContent.Phrase>(inputs.words.size)
+        var skipped = 0
+        for (w in inputs.words.sortedWith(compareBy({ -it.count }, { it.word }))) {
+            val id = ids.getValue(w.word)
+            val k3 = primaryKey(w.word, table, QuickVariant.CJ3)
+            val k5 = primaryKey(w.word, table, QuickVariant.CJ5)
+            if (k3 == k5) {
+                if (k3.length <= QuickFormat.MAX_KEY_LETTERS) phrases.add(QuickBinContent.Phrase(k3, id, both)) else skipped++
+            } else {
+                if (k3.length <= QuickFormat.MAX_KEY_LETTERS) phrases.add(QuickBinContent.Phrase(k3, id, QuickFormat.PHRASE_FLAG_CJ3))
+                if (k5.length <= QuickFormat.MAX_KEY_LETTERS) phrases.add(QuickBinContent.Phrase(k5, id, QuickFormat.PHRASE_FLAG_CJ5))
+                if (k3.length > QuickFormat.MAX_KEY_LETTERS || k5.length > QuickFormat.MAX_KEY_LETTERS) skipped++
+            }
+        }
+
+        fun englishCost(rank: Int) = QuickFormat.quantizeCost(-ln(params.zipfScale / (rank + params.zipfShift)))
+        val english = java.util.TreeMap<String, QuickBinContent.English>()
+        for (e in inputs.english) {
+            val old = english[e.key]
+            if (old == null || englishCost(e.rank) < old.cost) english[e.key] = QuickBinContent.English(e.key, e.surface, englishCost(e.rank), 0)
+        }
+        for (e in inputs.enHk) {
+            val tierCost = englishCost(params.hkTierRanks[e.tier - 1])
+            val cost = minOf(tierCost, english[e.key]?.cost ?: tierCost)
+            english[e.key] = QuickBinContent.English(e.key, e.surface, cost, QuickFormat.ENGLISH_FLAG_HK)
+        }
+
+        val particles = inputs.particles.map {
+            ids[it] ?: throw IllegalArgumentException("particles.txt: '$it' is neither a character of quick-table.tsv nor a word of zh-words.tsv")
+        }.toIntArray()
+
+        val content = QuickBinContent(
+            words = words,
+            codeLists = codeLists,
+            phrases = phrases,
+            bigrams = emptyList(), // M4 fills this from zh-bigrams.tsv.gz
+            english = english.values.toList(),
+            zhToEnCost = QuickFormat.quantizeCost(params.zhToEn),
+            enToZhCost = QuickFormat.quantizeCost(params.enToZh),
+            backoffCost = QuickFormat.quantizeCost(params.backoff),
+            unknownCost = cost(0),
+            particles = particles,
+            sourcesLockHash = inputs.sourcesLockHash,
+        )
+        return Compiled(content, skipped)
+    }
+
+    fun build(inputs: StageBInputs, params: ModelParams = ModelParams()): StageBResult {
+        val compiled = compile(inputs, params)
+        val bytes = QuickBinWriter.write(compiled.content)
+        val model = StaticModel.open(ByteBuffer.wrap(bytes))
+        val failures = SelfCheck.run(model) + SelfCheck.benchmarkGate(model)
+        return StageBResult(bytes, Stats.render(inputs, model, compiled.skippedLongKeys, failures), failures)
+    }
+
+    fun readInputs(dataDir: File): StageBInputs {
+        fun text(name: String) = File(dataDir, name).readText(Charsets.UTF_8)
+        return StageBInputs(
+            chars = Intermediates.parseQuickTable(text(Intermediates.QUICK_TABLE)),
+            words = Intermediates.parseWords(text(Intermediates.ZH_WORDS)),
+            english = Intermediates.parseEnglish(text(Intermediates.EN_WORDS)),
+            enHk = Intermediates.parseEnHk(text(Intermediates.EN_HK)),
+            particles = Intermediates.parseParticles(text(Intermediates.PARTICLES)),
+            sourcesLockHash = SourcesLock.read(File(dataDir, SourcesLock.FILE_NAME)).hash(),
+        )
+    }
+
+    fun run(dataDir: File, out: File, statsFile: File, log: (String) -> Unit) {
+        val result = build(readInputs(dataDir))
+        statsFile.parentFile.mkdirs()
+        statsFile.writeText(result.stats, Charsets.UTF_8)
+        if (result.failures.isNotEmpty()) {
+            out.delete()
+            throw IllegalStateException("quick.bin failed its self-check (see $statsFile):\n  " + result.failures.joinToString("\n  "))
+        }
+        out.parentFile.mkdirs()
+        out.writeBytes(result.bytes)
+        log("wrote $out (${result.bytes.size} bytes); stats: $statsFile")
+    }
+}
+
+/** Re-reads the compiled file with the runtime reader. Any failure fails the build. */
+object SelfCheck {
+    private const val LIFT = "𨋢" // 𨋢
+
+    fun run(model: StaticModel): List<String> {
+        val failures = ArrayList<String>()
+        fun check(ok: Boolean, message: () -> String) { if (!ok) failures.add(message()) }
+
+        check(model.verifyBuildId()) { "build id does not match the content" }
+        check(QuickVariant.values().all { model.hasVariant(it) }) { "a variant is missing from the header flags" }
+
+        // Structure: ids are stable under lookup; every character is reachable in every variant.
+        val reachable = QuickVariant.values().associateWith { java.util.BitSet(model.wordCount) }
+        for (variant in QuickVariant.values()) for (slot in 0 until QuickFormat.CODE_SLOTS) {
+            val list = model.charList(variant, QuickFormat.slotCode(slot))
+            var lastCost = -1
+            for (i in 0 until model.charListSize(list)) {
+                val id = model.charListWord(list, i)
+                reachable.getValue(variant).set(id)
+                check(model.wordFlags(id) and QuickFormat.WORD_FLAG_CHAR != 0) { "non-character ${model.wordText(id)} in a code list" }
+                check(model.unigramCost(id) >= lastCost) { "code ${QuickFormat.slotCode(slot)} (${variant.id}) is not ordered by cost at ${model.wordText(id)}" }
+                lastCost = model.unigramCost(id)
+            }
+        }
+        for (id in 0 until model.wordCount) {
+            val text = model.wordText(id)
+            check(model.wordId(text) == id) { "word id $id ('$text') does not round-trip" }
+            if (model.wordFlags(id) and QuickFormat.WORD_FLAG_CHAR != 0) {
+                check(text.codePointCount(0, text.length) == 1) { "character entry '$text' is not one code point" }
+                for (variant in QuickVariant.values()) {
+                    check(reachable.getValue(variant).get(id)) { "character '$text' has no ${variant.id} code" }
+                }
+            }
+        }
+        for (row in 1 until model.phraseRowCount) {
+            check(QuickFormat.compareKeys(model.phraseKeyAt(row - 1), model.phraseKeyAt(row)) <= 0) { "phrase keys are not sorted at row $row" }
+        }
+
+        // Known lookups.
+        fun charUnder(variant: QuickVariant, code: String, ch: String, within: Int = Int.MAX_VALUE) {
+            val at = model.chars(variant, code).indexOfFirst { model.wordText(it) == ch }
+            check(at in 0 until within) { "expected $ch under '$code' (${variant.id})" + if (within < Int.MAX_VALUE) " within the first $within, found at $at" else "" }
+        }
+        fun phraseUnder(variant: QuickVariant, code: String, word: String) {
+            check(model.phrases(variant, code).any { model.wordText(it) == word }) { "expected $word under '$code' (${variant.id})" }
+        }
+        for (variant in QuickVariant.values()) {
+            charUnder(variant, "of", "你", 9)
+            charUnder(variant, "vd", "好", 9)
+            charUnder(variant, "rf", "嗎", 9)
+            charUnder(variant, "of", "煲")
+            charUnder(variant, "hi", "我", 9)
+            charUnder(variant, "a", "日", 9)
+            phraseUnder(variant, "ofvd", "你好")
+            phraseUnder(variant, "ofvdrf", "你好嗎")
+            val lift = model.wordId(LIFT)
+            check(lift >= 0 && model.wordLength(lift) == 2 && reachable.getValue(variant).get(lift)) { "non-BMP character 𨋢 is missing (${variant.id})" }
+        }
+        charUnder(QuickVariant.CJ3, "hp", "怎")
+        charUnder(QuickVariant.CJ5, "op", "怎")
+        check(model.chars(QuickVariant.CJ3, "op").none { model.wordText(it) == "怎" }) { "怎 must not be under 'op' in cj3" }
+
+        val hello = model.englishIndex("hello")
+        check(hello >= 0 && model.englishSurface(hello) == "hello") { "English word 'hello' is missing" }
+        val ok = model.englishIndex("ok")
+        check(ok >= 0 && model.englishSurface(ok) == "OK") { "English 'ok' should have the surface form 'OK'" }
+        check(model.particleCount > 0) { "the particle list is empty" }
+        return failures
+    }
+
+    /**
+     * Hook for M3: run the benchmark core set against the decoder here and return one message per
+     * regression. Stage B fails when the list is not empty.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun benchmarkGate(model: StaticModel): List<String> = emptyList()
+}

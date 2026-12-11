@@ -1,0 +1,7 @@
+# Hand-written corrections to the Cangjie 3 Quick codes, applied after the majority vote in Stage A.
+# Licence of this file: CC0-1.0.
+# Add a row only with a reason that someone else can check. The full vote log is written to
+# dictgen/build/reports/dictgen/prepare-report.txt by ./gradlew :dictgen:prepareQuickData.
+# columns (tab-separated): char	quickCode[,alternate...]	reason
+煲	of	Cangjie 3 is OKF/ODF (人木火); Unihan 18.0 kCangjie has FWB, which is the code of 煟. ibus cangjie3 and cin-tables cangjie.cin both give ODF. Pinned here because 煲 is a very common Hong Kong character.
+滏	eg	Unihan 18.0 kCangjie has EMIA, which is the code of 溍 (one of a run of misplaced codes in U+6E8D..U+6ED0). ibus cangjie3 gives ECKG; cin-tables gives ECKC (Taiwan CNS form), so the vote has no majority.

@@ -1,0 +1,35 @@
+# Aspect markers and sentence-final particles (Cantonese and written Chinese), one per line.
+# Hand-written for this project. Licence of this file: CC0-1.0.
+# Used by the decoder to waive the English-to-Chinese switch cost (book咗, ok啦).
+# Every entry must be a character of quick-table.tsv or a word of zh-words.tsv.
+咗
+緊
+過
+住
+晒
+埋
+返
+吓
+嚟
+啦
+喇
+嘞
+呀
+啊
+吖
+㗎
+喎
+囉
+嘅
+嘛
+呢
+咩
+嗎
+啩
+添
+先
+未
+了
+着
+的
+吧
