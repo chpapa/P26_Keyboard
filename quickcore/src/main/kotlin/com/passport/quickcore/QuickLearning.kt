@@ -40,9 +40,10 @@ interface QuickLearning {
 
     /**
      * The user picked [picked] from the candidates of [raw]. [prev] is the text before the
-     * composition as [arcBonus] would see it; [first] says whether it was the first candidate.
+     * composition as [arcBonus] would see it. [best] is the candidate the decoder itself ranked
+     * first, before [pickedFor] was applied; null if it is not known.
      */
-    fun onPicked(raw: String, picked: Candidate, prev: String?, variant: QuickVariant, first: Boolean) {}
+    fun onPicked(raw: String, picked: Candidate, prev: String?, variant: QuickVariant, best: Candidate?) {}
 
     /** The user committed [raw] as plain letters. */
     fun onRawCommitted(raw: String) {}

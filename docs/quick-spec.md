@@ -76,7 +76,9 @@ If the user picked a text for exactly the same letters before, that text comes f
 - A pick is applied once Backspace can no longer undo it.
 - Stored: (letters, text) counts and (previous text, text) counts, each with a day stamp. No sentences, no app names, no times.
 - Counts halve every 90 days (letters → text) and 45 days (pairs). At most 20,000 and 40,000 rows are kept.
-- A pick that was not the first candidate counts more, and is shown first the next time the same letters are typed.
+- Only corrections are learned: a pick teaches something where it differs from the reading the decoder itself ranked first. Picking what was already first changes nothing, so ordinary typing does not tilt other sentences.
+- Evidence counts mostly in its context (after the same previous word) and only slightly elsewhere.
+- A pick that covers all the letters being composed, and was not the decoder's first reading, is shown first the next time exactly those letters are typed. A pick of only the first part of a longer run does not do this.
 - An English word that is not in the shipped list is offered from its second use, with the capitals it was typed with.
 - The data is a SQLite file in the app's no-backup storage: it is not included in Android backup or device transfer.
 

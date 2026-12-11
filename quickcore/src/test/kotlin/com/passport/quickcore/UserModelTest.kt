@@ -81,10 +81,31 @@ class UserModelTest {
     }
 
     @Test
-    fun repeatedPicksChangeReadingsInsideLongerRuns() {
-        assertEquals("係我", first("ofhi"))
-        repeat(3) { pick("of", "你") }
-        assertEquals("你我", first("ofhi"))
+    fun aCorrectionChangesLongerRunsInTheSameContextOnly() {
+        assertEquals("係我", first("ofhi", context = "日"))
+        pick("ofhi", "你", context = "日")
+        assertEquals("你我", first("ofhi", context = "日"))
+        assertEquals("係我", first("ofhi", context = "月"))
+        // A pick of the first part does not decide what the same letters mean when typed alone.
+        assertEquals("係", first("of"))
+    }
+
+    @Test
+    fun pickingWhatTheDecoderAlreadyRanksFirstTeachesNothing() {
+        repeat(5) { pick("ofhi", "係我", context = "日") }
+        repeat(5) { pick("of", "係") }
+        assertEquals(0, user.entryCount)
+        assertEquals(0, user.pairCount)
+    }
+
+    @Test
+    fun aPinnedTextKeepsCountingUntilTheDecoderAgrees() {
+        val view = user.learning(QuickVariant.CJ3)
+        pick("of", "煲", context = "日")
+        val once = view.arcBonus("日", "煲", Segment.Lang.ZH, "of")
+        // 煲 is now shown first for "of", but only because it is pinned: picking it still counts.
+        pick("of", "煲", context = "日")
+        assertTrue(view.arcBonus("日", "煲", Segment.Lang.ZH, "of") > once)
     }
 
     @Test
@@ -142,17 +163,18 @@ class UserModelTest {
     @Test
     fun countsHalveWithTimeAndFadedRowsAreDropped() {
         val view = user.learning(QuickVariant.CJ3)
-        pick("of", "你")
-        val fresh = view.arcBonus(null, "你", Segment.Lang.ZH, "of")
-        day += UserModel.ENTRY_HALF_LIFE_DAYS
-        val aged = view.arcBonus(null, "你", Segment.Lang.ZH, "of")
+        pick("of", "你", context = "日")
+        val fresh = view.arcBonus("日", "你", Segment.Lang.ZH, "of")
+        day += UserModel.PAIR_HALF_LIFE_DAYS
+        val aged = view.arcBonus("日", "你", Segment.Lang.ZH, "of")
         assertTrue("$fresh > $aged > 0", fresh > aged && aged > 0)
 
         day += 3_000
         user.maintain()
         assertEquals(0, user.entryCount)
-        assertEquals(0, view.arcBonus(null, "你", Segment.Lang.ZH, "of"))
-        assertTrue(sink.entries.isEmpty())
+        assertEquals(0, user.pairCount)
+        assertEquals(0, view.arcBonus("日", "你", Segment.Lang.ZH, "of"))
+        assertTrue(sink.entries.isEmpty() && sink.pairs.isEmpty())
     }
 
     @Test

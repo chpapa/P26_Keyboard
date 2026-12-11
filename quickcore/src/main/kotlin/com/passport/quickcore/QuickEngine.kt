@@ -31,14 +31,12 @@ class QuickEngine @JvmOverloads constructor(
     @Synchronized
     override fun candidates(raw: String, leftContext: String?): List<Candidate> {
         if (raw.isEmpty()) return emptyList()
-        return build(raw, leftContext).also {
-            shownFor = raw
-            shownFirst = it.firstOrNull()
-        }
+        return build(raw, leftContext)
     }
 
+    /** The letters of the last list and the candidate the decoder ranked first in it, before pinning. */
     private var shownFor: String? = null
-    private var shownFirst: Candidate? = null
+    private var shownBest: Candidate? = null
 
     private fun build(raw: String, leftContext: String?): List<Candidate> {
         val n = decoder.update(raw, leftContext)
@@ -101,6 +99,8 @@ class QuickEngine @JvmOverloads constructor(
             }
         }
 
+        shownFor = raw
+        shownBest = out.firstOrNull()
         return pinFirst(raw, out)
     }
 
@@ -156,10 +156,8 @@ class QuickEngine @JvmOverloads constructor(
     @Synchronized
     override fun onPicked(raw: String, picked: Candidate, leftContext: String?) {
         // The decoder still holds the context of the list this pick came from.
-        val prev = if (shownFor == raw) decoder.contextText else null
-        val first = shownFor != raw ||
-            shownFirst?.let { it.text == picked.text && it.consumed == picked.consumed } == true
-        learning.onPicked(raw, picked, prev, variant, first)
+        val known = shownFor == raw
+        learning.onPicked(raw, picked, if (known) decoder.contextText else null, variant, if (known) shownBest else null)
     }
 
     override fun onRawCommitted(raw: String) = learning.onRawCommitted(raw)

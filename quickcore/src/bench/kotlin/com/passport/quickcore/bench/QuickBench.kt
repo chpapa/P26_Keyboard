@@ -123,7 +123,8 @@ object QuickBench {
 
     private fun label(c: Candidate) = "${c.text}/${c.consumed}"
 
-    fun runCase(model: StaticModel, engine: QuickEngine, case: EncodedCase): CaseResult {
+    /** With [learn], the simulated user's picks and raw commits are reported to the engine's learning hooks. */
+    fun runCase(model: StaticModel, engine: QuickEngine, case: EncodedCase, learn: Boolean = false): CaseResult {
         val raw = case.raw
         val context = case.case.leftContext
         val all = engine.candidates(raw, context)
@@ -145,6 +146,7 @@ object QuickBench {
             val rest = raw.substring(offset)
             if (unit == units.size - 1 && !units[unit].chinese && units[unit].text == rest) {
                 rawCommits++
+                if (learn) engine.onRawCommitted(rest)
                 trace.append("[Enter ").append(rest).append("] ")
                 break
             }
@@ -167,6 +169,7 @@ object QuickBench {
             }
             if (bestIndex >= 0) {
                 val c = list[bestIndex]
+                if (learn) engine.onPicked(rest, c, left)
                 picks++
                 pageTurns += page
                 trace.append('[').append(c.text).append(" #").append(bestIndex + 1).append("] ")
@@ -176,6 +179,7 @@ object QuickBench {
             } else if (!units[unit].chinese && units[unit].text == raw.substring(units[unit].start, units[unit].end)) {
                 // English that no candidate offers: typed as its own run and committed with Enter.
                 rawCommits++
+                if (learn) engine.onRawCommitted(units[unit].text)
                 trace.append("[Enter ").append(units[unit].text).append("] ")
                 left = (left ?: "") + units[unit].text
                 offset = units[unit].end

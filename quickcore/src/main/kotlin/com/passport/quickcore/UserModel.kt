@@ -53,7 +53,7 @@ class UserModel(
     private class Stat(var weight: Double, var lastDay: Int, var flags: Int = 0)
 
     private class PendingPick(
-        val raw: String, val picked: Candidate, val prev: String?, val scope: Int, val first: Boolean,
+        val raw: String, val picked: Candidate, val prev: String?, val scope: Int, val best: Candidate?,
     )
 
     private val entries = HashMap<EntryKey, Stat>()
@@ -106,9 +106,9 @@ class UserModel(
 
     // ---- events ----
 
-    private fun picked(raw: String, picked: Candidate, prev: String?, scope: Int, first: Boolean) {
+    private fun picked(raw: String, picked: Candidate, prev: String?, scope: Int, best: Candidate?) {
         flush()
-        pending = PendingPick(raw, picked, prev, scope, first)
+        pending = PendingPick(raw, picked, prev, scope, best)
     }
 
     private fun undone() {
@@ -139,27 +139,41 @@ class UserModel(
         val segments = if (described) pick.picked.segments else {
             listOf(Segment(0, consumed.length, pick.picked.text, langOf(pick.picked.text)))
         }
-        val delta = if (pick.first) 1.0 else 1.0 + NOT_FIRST_EXTRA
+        // Only corrections are learned: a segment the decoder's own first reading already had, in
+        // the same place, tells nothing new, and counting it would tilt every other sentence.
+        val best = pick.best
+        val agreed = best != null && best.text == pick.picked.text && best.consumed == pick.picked.consumed
         var prev = pick.prev
+        var changed = false
         for (segment in segments) {
-            val english = segment.lang == Segment.Lang.EN
-            val code = consumed.substring(segment.start, segment.end).lowercase()
-            val key = EntryKey(if (english) SCOPE_EN else pick.scope, code, segment.text)
-            val stat = bump(key, delta)
-            // A Chinese reading the user chose is always offered for its code from now on.
-            if (!english) stat.flags = stat.flags or FLAG_ARC
-            publish(key, stat)
-            if (prev != null) {
-                val pairKey = PairKey(prev, segment.text)
-                val pair = pairs.getOrPut(pairKey) { Stat(0.0, today()) }
-                pair.weight = effective(pair, PAIR_HALF_LIFE_DAYS) + 1.0
-                pair.lastDay = today()
-                sink.pairChanged(UserPairRow(pairKey.prev, pairKey.text, pair.weight, pair.lastDay))
+            val confirmed = best == null || agreed ||
+                best.segments.any { it.start == segment.start && it.end == segment.end && it.text == segment.text }
+            if (!confirmed) {
+                val english = segment.lang == Segment.Lang.EN
+                val code = consumed.substring(segment.start, segment.end).lowercase()
+                val key = EntryKey(if (english) SCOPE_EN else pick.scope, code, segment.text)
+                val stat = bump(key, 1.0)
+                // A Chinese reading the user chose is always offered for its code from now on.
+                if (!english) stat.flags = stat.flags or FLAG_ARC
+                publish(key, stat)
+                if (prev != null) {
+                    val pairKey = PairKey(prev, segment.text)
+                    val pair = pairs.getOrPut(pairKey) { Stat(0.0, today()) }
+                    pair.weight = effective(pair, PAIR_HALF_LIFE_DAYS) + 1.0
+                    pair.lastDay = today()
+                    sink.pairChanged(UserPairRow(pairKey.prev, pairKey.text, pair.weight, pair.lastDay))
+                }
+                changed = true
             }
             prev = segment.text
         }
-        if (!pick.first || segments.size > 1) pin(pick.scope, consumed, pick.picked.text, arc = segments.size > 1)
-        revision++
+        // "Shown first next time" is only for the same letters: a pick of the first part of a
+        // longer run says nothing about those letters typed alone.
+        if (best != null && !agreed && pick.picked.consumed == pick.raw.length) {
+            pin(pick.scope, consumed, pick.picked.text, arc = segments.size > 1)
+            changed = true
+        }
+        if (changed) revision++
     }
 
     /** Makes [text] the one shown first for exactly [code] in this scope. */
@@ -285,8 +299,8 @@ class UserModel(
 
         override fun wordsFor(code: String): List<QuickLearning.Word> = wordsFor(code, scope)
 
-        override fun onPicked(raw: String, picked: Candidate, prev: String?, variant: QuickVariant, first: Boolean) =
-            picked(raw, picked, prev, scope, first)
+        override fun onPicked(raw: String, picked: Candidate, prev: String?, variant: QuickVariant, best: Candidate?) =
+            picked(raw, picked, prev, scope, best)
 
         override fun onRawCommitted(raw: String) = rawCommitted(raw)
 
@@ -308,16 +322,14 @@ class UserModel(
         const val MAX_ENTRIES = 20_000
         const val MAX_PAIRS = 40_000
 
-        /** Extra count for a pick that was not the first candidate. */
-        private const val NOT_FIRST_EXTRA = 2.0
         private const val MIN_WEIGHT = 0.05
         private const val EPSILON = 1e-6
 
         // Bonus = nats per ln(1 + count), capped. Evidence in a context counts double.
-        private const val ENTRY_NATS = 1.0
-        private const val ENTRY_MAX_NATS = 4.0
-        private const val PAIR_NATS = 2.0
-        private const val PAIR_MAX_NATS = 6.0
+        private const val ENTRY_NATS = 0.1
+        private const val ENTRY_MAX_NATS = 0.4
+        private const val PAIR_NATS = 3.0
+        private const val PAIR_MAX_NATS = 8.0
 
         /** Cost (nats x 8) of a learned word before its bonus: like a mid-frequency shipped word. */
         private const val USER_ENGLISH_COST = 84
