@@ -85,4 +85,9 @@
     <string name="guide_quick">速成コードや英語を続けて入力すると、文字はまず入力欄に表示されます。候補をタップするか、Z を押しながら Q〜O（1〜9）で選びます。Z + P で次のページ。前半だけ選ぶと、残りはそのまま次の選択を待ちます。Space か Enter は文字を英語としてそのまま確定します。長押しで大文字。選択直後の Backspace で取り消せます。</string>
     <string name="quick_auto_space">中国語と英語の間にスペースを入れる</string>
     <string name="quick_fullwidth">中国語の後は全角の句読点</string>
+    <string name="quick_learning">選んだ候補を学習する</string>
+    <string name="quick_clear">学習データを消去</string>
+    <string name="quick_clear_confirm">学習データを消去しますか？</string>
+    <string name="quick_clear_detail">候補の選択から学習した内容をすべて削除します。候補の順序は初期状態に戻ります。この操作は取り消せません。</string>
+    <string name="quick_cleared">学習データを消去しました</string>
 </resources>

@@ -102,7 +102,8 @@ class QuickDecoder @JvmOverloads constructor(
     }
 
     private val k = tuning.backPointers.coerceAtLeast(1)
-    private val maxArcs = 2 * tuning.charArcs + (MAX_WORD_LETTERS - 1) * tuning.wordArcs + MAX_ENGLISH_LETTERS + tuning.maxLetters + 4
+    private val maxArcs = 2 * tuning.charArcs + (MAX_WORD_LETTERS - 1) * tuning.wordArcs + MAX_ENGLISH_LETTERS + tuning.maxLetters + 4 +
+        MAX_ENGLISH_LETTERS * MAX_USER_WORDS_PER_SPAN
 
     // Scratch for the column being computed.
     private val arcKind = ByteArray(maxArcs)
@@ -119,7 +120,10 @@ class QuickDecoder @JvmOverloads constructor(
     private var letters: String = ""
     private var contextKey: String? = null
     private var contextWord: Int = QuickFormat.NOT_FOUND
-    private var contextText: String? = null
+    /** The text before the run as the learning term sees it: the previous word, if any. */
+    var contextText: String? = null
+        private set
+    private val userWords = ArrayList<QuickLearning.Word>()
     private var learningRevision: Int = learning.revision
     private val learningActive: Boolean = learning !== QuickLearning.None
 
@@ -144,6 +148,7 @@ class QuickDecoder @JvmOverloads constructor(
             learningRevision = revision
             resolveContext(key)
             columns.clear()
+            userWords.clear()
             columns.add(Column(1, k).also { it.kind[0] = BOS; it.ref[0] = -1; it.bpCount[0] = 0 })
         } else {
             val shared = minOf(n, letters.length)
@@ -159,6 +164,7 @@ class QuickDecoder @JvmOverloads constructor(
     /** Forgets the cached columns. */
     fun reset() {
         columns.clear()
+        userWords.clear()
         letters = ""
         contextKey = null
     }
@@ -357,6 +363,31 @@ class QuickDecoder @JvmOverloads constructor(
             n++
         }
 
+        // USER: readings the user taught for exactly this span, unless the shipped data already has them.
+        if (learningActive) {
+            val shipped = n
+            for (i in maxOf(0, j - MAX_ENGLISH_LETTERS) until j) {
+                if (columns[i].size == 0) continue
+                val words = learning.wordsFor(raw.substring(i, j))
+                var taken = 0
+                for (word in words) {
+                    if (taken >= MAX_USER_WORDS_PER_SPAN) break
+                    var known = false
+                    for (a in 0 until shipped) {
+                        if (arcStart[a] == i && text(arcKind[a], arcRef[a], raw, i, j) == word.text) { known = true; break }
+                    }
+                    if (known) continue
+                    userWords.add(word)
+                    arcKind[n] = if (word.lang == Segment.Lang.ZH) USER_ZH else USER_EN
+                    arcRef[n] = userWords.size - 1; arcStart[n] = i
+                    arcBase[n] = t.backoff + word.cost
+                    arcParticle[n] = false
+                    n++
+                    taken++
+                }
+            }
+        }
+
         // The two letters before j are also one code: splitting them is penalised.
         val pairIsCode = j >= 2 && model.charList(variant, raw, j - 2, j) != QuickFormat.NO_LIST
 
@@ -427,23 +458,24 @@ class QuickDecoder @JvmOverloads constructor(
         var c = arcBase[a]
         val pk = prev.kind[s]
         val ak = arcKind[a]
-        if (ak == ZH_CHAR || ak == ZH_WORD) {
-            val pw = if (pk == ZH_CHAR || pk == ZH_WORD) prev.ref[s] else if (pk == BOS) contextWord else QuickFormat.NOT_FOUND
+        if (ak == ZH_CHAR || ak == ZH_WORD || ak == USER_ZH) {
+            val pw = if (ak == USER_ZH) QuickFormat.NOT_FOUND else if (pk == ZH_CHAR || pk == ZH_WORD) prev.ref[s] else if (pk == BOS) contextWord else QuickFormat.NOT_FOUND
             if (pw >= 0) {
                 val bigram = model.bigramCost(pw, arcRef[a])
                 if (bigram != QuickFormat.NOT_FOUND) c = bigram
             }
-            if (pk == EN_WORD || pk == LITERAL) {
+            if (pk == EN_WORD || pk == LITERAL || pk == USER_EN) {
                 if (!arcParticle[a]) c += tuning.enToZh
             } else if (pairIsCode && ak == ZH_CHAR && j - i == 1 && pk == ZH_CHAR && i - prev.start[s] == 1) {
                 c += tuning.splitPenalty
             }
         } else {
-            if (pk == ZH_CHAR || pk == ZH_WORD) c += tuning.zhToEn else if (pk == EN_WORD || pk == LITERAL) c += tuning.enToEn
+            if (pk == ZH_CHAR || pk == ZH_WORD || pk == USER_ZH) c += tuning.zhToEn
+            else if (pk == EN_WORD || pk == LITERAL || pk == USER_EN) c += tuning.enToEn
         }
         if (learningActive) {
             val prevText = if (pk == BOS) contextText else text(prev.kind[s], prev.ref[s], raw, prev.start[s], i)
-            val lang = if (ak == ZH_CHAR || ak == ZH_WORD) Segment.Lang.ZH else Segment.Lang.EN
+            val lang = if (ak == ZH_CHAR || ak == ZH_WORD || ak == USER_ZH) Segment.Lang.ZH else Segment.Lang.EN
             c -= learning.arcBonus(prevText, text(ak, arcRef[a], raw, i, j), lang, raw.substring(i, j))
         }
         return c
@@ -457,13 +489,14 @@ class QuickDecoder @JvmOverloads constructor(
     private fun text(kind: Byte, ref: Int, raw: CharSequence, start: Int, end: Int): String = when (kind) {
         ZH_CHAR, ZH_WORD -> model.wordText(ref)
         EN_WORD -> englishText(ref, raw, start, end)
+        USER_ZH, USER_EN -> userWords[ref].text
         else -> raw.subSequence(start, end).toString()
     }
 
     private fun segment(c: Column, state: Int, end: Int): Segment {
         val kind = c.kind[state]
         val start = c.start[state]
-        val lang = if (kind == ZH_CHAR || kind == ZH_WORD) Segment.Lang.ZH else Segment.Lang.EN
+        val lang = if (kind == ZH_CHAR || kind == ZH_WORD || kind == USER_ZH) Segment.Lang.ZH else Segment.Lang.EN
         return Segment(start, end, text(kind, c.ref[state], letters, start, end), lang)
     }
 
@@ -476,6 +509,9 @@ class QuickDecoder @JvmOverloads constructor(
         private const val ZH_WORD: Byte = 2
         private const val EN_WORD: Byte = 3
         private const val LITERAL: Byte = 4
+        private const val USER_ZH: Byte = 5
+        private const val USER_EN: Byte = 6
+        private const val MAX_USER_WORDS_PER_SPAN = 2
 
         /** UTF-16 units of the left context that are looked at. */
         private const val CONTEXT_UNITS = 16

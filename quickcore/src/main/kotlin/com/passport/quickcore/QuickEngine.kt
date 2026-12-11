@@ -31,6 +31,16 @@ class QuickEngine @JvmOverloads constructor(
     @Synchronized
     override fun candidates(raw: String, leftContext: String?): List<Candidate> {
         if (raw.isEmpty()) return emptyList()
+        return build(raw, leftContext).also {
+            shownFor = raw
+            shownFirst = it.firstOrNull()
+        }
+    }
+
+    private var shownFor: String? = null
+    private var shownFirst: Candidate? = null
+
+    private fun build(raw: String, leftContext: String?): List<Candidate> {
         val n = decoder.update(raw, leftContext)
         val out = ArrayList<Candidate>(32)
         val seen = HashSet<String>()
@@ -74,8 +84,9 @@ class QuickEngine @JvmOverloads constructor(
         for (len in minOf(n, QuickDecoder.MAX_ENGLISH_LETTERS) downTo 1) {
             if (len == 1 && raw[0].lowercaseChar() != 'a' && raw[0].lowercaseChar() != 'i') break
             val index = model.englishIndex(raw, 0, len)
-            if (index < 0) continue
-            val text = decoder.englishText(index, raw, 0, len)
+            val text = if (index >= 0) decoder.englishText(index, raw, 0, len) else {
+                learning.wordsFor(raw.substring(0, len)).firstOrNull { it.lang == Segment.Lang.EN }?.text ?: continue
+            }
             add(text, len, listOf(Segment(0, len, text, Segment.Lang.EN)))
             break
         }
@@ -142,8 +153,14 @@ class QuickEngine @JvmOverloads constructor(
         return list
     }
 
-    override fun onPicked(raw: String, picked: Candidate, leftContext: String?) =
-        learning.onPicked(raw, picked, leftContext, variant)
+    @Synchronized
+    override fun onPicked(raw: String, picked: Candidate, leftContext: String?) {
+        // The decoder still holds the context of the list this pick came from.
+        val prev = if (shownFor == raw) decoder.contextText else null
+        val first = shownFor != raw ||
+            shownFirst?.let { it.text == picked.text && it.consumed == picked.consumed } == true
+        learning.onPicked(raw, picked, prev, variant, first)
+    }
 
     override fun onRawCommitted(raw: String) = learning.onRawCommitted(raw)
 

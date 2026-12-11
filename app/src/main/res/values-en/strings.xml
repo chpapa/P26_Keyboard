@@ -85,4 +85,9 @@
     <string name="guide_quick">Type Quick codes or English in one go; the letters show in the text field first. Tap a candidate, or hold Z and press Q to O (1 to 9) to pick one; Z + P shows the next page. If you pick only the first part, the rest stays for the next pick. Space or Enter commits the letters as English, unchanged. Long-press for a capital. Backspace straight after a pick undoes it.</string>
     <string name="quick_auto_space">Add a space between Chinese and English</string>
     <string name="quick_fullwidth">Full-width punctuation after Chinese</string>
+    <string name="quick_learning">Learn from my picks</string>
+    <string name="quick_clear">Clear learned data</string>
+    <string name="quick_clear_confirm">Clear learned data?</string>
+    <string name="quick_clear_detail">This deletes everything the keyboard learned from your picks. Candidate order returns to the default. This cannot be undone.</string>
+    <string name="quick_cleared">Learned data cleared</string>
 </resources>

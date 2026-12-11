@@ -16,6 +16,8 @@ import android.view.inputmethod.InputMethodManager
 import com.passport.quickcore.Candidate
 import com.passport.quickcore.CompositionEngine
 import com.passport.quickcore.QuickEngine
+import com.passport.quickcore.QuickLearning
+import com.passport.quickcore.UserModel
 import com.passport.quickcore.QuickVariant
 import com.passport.quickcore.StaticModel
 import java.util.concurrent.Executors
@@ -36,6 +38,8 @@ class WubiImeService : InputMethodService() {
     private var quickModel: StaticModel? = null
     private var quickModelRequested = false
     private var quickEngine: CompositionEngine? = null
+    private var userModel: UserModel? = null
+    private var userStore: QuickUserStore? = null
     private val glyphPaint = Paint()
     private val glyphKnown = HashMap<Int, Boolean>()
     private var dictionaryVersion: Long = 0L
@@ -78,8 +82,14 @@ class WubiImeService : InputMethodService() {
                 loadProfileData()
                 session.onProfileChanged()
             }
-            InputPreferences.KEY_QUICK_VARIANT -> {
+            InputPreferences.KEY_QUICK_VARIANT, InputPreferences.KEY_QUICK_LEARNING -> {
                 rebuildQuickEngine()
+                session.onQuickEngineChanged()
+            }
+            InputPreferences.KEY_QUICK_LEARNING_CLEARED -> {
+                // Settings already deleted the stored rows.
+                userModel?.load(emptyList(), emptyList())
+                userStore?.dropPending()
                 session.onQuickEngineChanged()
             }
             InputPreferences.KEY_ENGLISH_SUGGESTIONS, InputPreferences.KEY_ENGLISH_NEXT_WORD ->
@@ -161,6 +171,7 @@ class WubiImeService : InputMethodService() {
 
     override fun onFinishInput() {
         session.onFinishInput()
+        saveLearning()
         super.onFinishInput()
     }
 
@@ -216,10 +227,21 @@ class WubiImeService : InputMethodService() {
         if (quickModelRequested) return
         quickModelRequested = true
         val loader = QuickModelLoader(applicationContext)
+        val store = QuickUserStore(applicationContext)
         background.execute {
             val loaded = runCatching { loader.load() }
+            val learned = runCatching { store.load() }.getOrNull()
             mainHandler.post {
                 quickModel = loaded.getOrNull()
+                quickModel?.let { model ->
+                    userStore = store
+                    store.onPending = { mainHandler.postDelayed(::saveLearning, SAVE_DELAY_MS) }
+                    userModel = UserModel(
+                        today = { (System.currentTimeMillis() / DAY_MS).toInt() },
+                        isKnownEnglish = { model.englishIndex(it) >= 0 },
+                        sink = store,
+                    ).also { if (learned != null) it.load(learned.first, learned.second) }
+                }
                 // After a failure the next profile change tries again; letters still type as English.
                 if (quickModel == null) quickModelRequested = false
                 rebuildQuickEngine()
@@ -232,12 +254,22 @@ class WubiImeService : InputMethodService() {
         val model = quickModel
         val variant = QuickVariant.fromId(inputPreferences.quickVariant) ?: QuickVariant.CJ3
         quickEngine = if (model == null || !model.hasVariant(variant)) null else {
-            val engine = QuickEngine(model, variant)
+            // With learning switched off the learned data is not read either.
+            val learning = userModel?.takeIf { inputPreferences.quickLearning }?.learning(variant)
+            val engine = QuickEngine(model, variant, learning ?: QuickLearning.None)
             object : CompositionEngine by engine {
                 override fun candidates(raw: String, leftContext: String?) =
                     engine.candidates(raw, leftContext).filter { canDraw(it.text) }
             }
         }
+    }
+
+    /** Applies the last pick and writes what was learned since the last save. */
+    private fun saveLearning() {
+        userModel?.flush()
+        val store = userStore ?: return
+        val changes = store.drain()
+        background.execute { runCatching { store.write(changes) } }
     }
 
     /** False when the device font lacks a character, as old systems do for some HKSCS characters. */
@@ -265,9 +297,16 @@ class WubiImeService : InputMethodService() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        saveLearning()
+        userStore?.let { store -> background.execute(store::close) }
         background.shutdown()
         inputPreferences.unregisterListener(preferenceListener)
         session.onDestroy()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val DAY_MS = 86_400_000L
+        const val SAVE_DELAY_MS = 3_000L
     }
 }

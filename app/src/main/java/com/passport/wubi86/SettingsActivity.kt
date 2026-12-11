@@ -210,6 +210,20 @@ class SettingsActivity : Activity() {
         addView(toggle(R.string.quick_fullwidth, preferences.quickFullwidthPunctuation) {
             preferences.quickFullwidthPunctuation = it
         })
+        addView(toggle(R.string.quick_learning, preferences.quickLearning) { preferences.quickLearning = it })
+        addView(action(getString(R.string.quick_clear)) {
+            AlertDialog.Builder(this@SettingsActivity)
+                .setTitle(R.string.quick_clear_confirm)
+                .setMessage(R.string.quick_clear_detail)
+                .setPositiveButton(R.string.quick_clear) { _, _ ->
+                    operation(R.string.quick_cleared) {
+                        QuickUserStore.deleteAll(applicationContext)
+                        preferences.notifyQuickLearningCleared()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        })
     }
 
     private fun keysCard() = card(R.string.section_keys) {

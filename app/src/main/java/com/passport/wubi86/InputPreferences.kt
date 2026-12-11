@@ -62,6 +62,10 @@ class InputPreferences(context: Context) : SessionPreferences {
         get() = preferences.getBoolean(KEY_QUICK_LEARNING, true)
         set(enabled) = preferences.edit().putBoolean(KEY_QUICK_LEARNING, enabled).apply()
 
+    /** Tells a running keyboard service that the learned data was deleted. */
+    fun notifyQuickLearningCleared() =
+        preferences.edit().putLong(KEY_QUICK_LEARNING_CLEARED, System.currentTimeMillis()).apply()
+
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         preferences.registerOnSharedPreferenceChangeListener(listener)
 
@@ -137,6 +141,7 @@ class InputPreferences(context: Context) : SessionPreferences {
 
         const val KEY_QUICK_VARIANT = "quick_variant"
         const val KEY_QUICK_LEARNING = "quick_learning"
+        const val KEY_QUICK_LEARNING_CLEARED = "quick_learning_cleared"
         private const val KEY_QUICK_AUTO_SPACE = "quick_auto_space"
         private const val KEY_QUICK_FULLWIDTH_PUNCT = "quick_fullwidth_punct"
         const val QUICK_VARIANT_CJ3 = "cj3"

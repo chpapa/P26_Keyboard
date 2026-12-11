@@ -394,7 +394,7 @@ class QuickDecoderTest {
         override val revision: Int get() = rev
         override fun arcBonus(prev: String?, text: String, lang: Segment.Lang, code: String): Int = bonus["${prev ?: ""}|$text"] ?: 0
         override fun pickedFor(raw: String, variant: QuickVariant): String? = pinned[raw]
-        override fun onPicked(raw: String, picked: Candidate, leftContext: String?, variant: QuickVariant) { calls.add("picked $raw ${picked.text} $leftContext ${variant.id}") }
+        override fun onPicked(raw: String, picked: Candidate, prev: String?, variant: QuickVariant, first: Boolean) { calls.add("picked $raw ${picked.text} $prev ${variant.id} $first") }
         override fun onRawCommitted(raw: String) { calls.add("raw $raw") }
         override fun onUndo() { calls.add("undo") }
     }
@@ -465,7 +465,8 @@ class QuickDecoderTest {
         e.onPicked("ofvd", picked, "早晨")
         e.onRawCommitted("hello")
         e.onUndo()
-        assertEquals(listOf("picked ofvd 你好 早晨 cj5", "raw hello", "undo"), learning.calls)
+        // The previous word is what the decoder made of the context: here its last character.
+        assertEquals(listOf("picked ofvd 你好 晨 cj5 true", "raw hello", "undo"), learning.calls)
         // Without learning the hooks do nothing.
         engine().onPicked("ofvd", picked, null)
         engine().onRawCommitted("hello")

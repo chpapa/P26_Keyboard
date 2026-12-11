@@ -29,8 +29,20 @@ interface QuickLearning {
      */
     fun pickedFor(raw: String, variant: QuickVariant): String? = null
 
-    /** The user picked [picked] from the candidates of [raw]. */
-    fun onPicked(raw: String, picked: Candidate, leftContext: String?, variant: QuickVariant) {}
+    /**
+     * Learned readings of exactly the letters [code] (as typed) that the decoder should offer in
+     * addition to the shipped data. Called for every span, so it must be cheap.
+     */
+    fun wordsFor(code: String): List<Word> = emptyList()
+
+    /** A learned reading; [cost] is its cost before [arcBonus], in stored cost units. */
+    class Word(val text: String, val lang: Segment.Lang, val cost: Int)
+
+    /**
+     * The user picked [picked] from the candidates of [raw]. [prev] is the text before the
+     * composition as [arcBonus] would see it; [first] says whether it was the first candidate.
+     */
+    fun onPicked(raw: String, picked: Candidate, prev: String?, variant: QuickVariant, first: Boolean) {}
 
     /** The user committed [raw] as plain letters. */
     fun onRawCommitted(raw: String) {}

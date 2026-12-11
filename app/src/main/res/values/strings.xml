@@ -90,4 +90,9 @@
     <string name="x_layer_hint">X层   A全选 C复制 V粘贴   J← I↑ K↓ L→</string>
     <string name="quick_auto_space">中英文之间自动加空格</string>
     <string name="quick_fullwidth">中文后使用全角标点</string>
+    <string name="quick_learning">学习我的选字</string>
+    <string name="quick_clear">清除学习记录</string>
+    <string name="quick_clear_confirm">清除学习记录？</string>
+    <string name="quick_clear_detail">将删除输入法从你的选字中学到的全部内容，候选顺序恢复默认。此操作无法撤销。</string>
+    <string name="quick_cleared">学习记录已清除</string>
 </resources>
