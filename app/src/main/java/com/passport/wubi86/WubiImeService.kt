@@ -15,7 +15,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import com.passport.quickcore.Candidate
 import com.passport.quickcore.CompositionEngine
-import com.passport.quickcore.LookupEngine
+import com.passport.quickcore.QuickEngine
 import com.passport.quickcore.QuickVariant
 import com.passport.quickcore.StaticModel
 import java.util.concurrent.Executors
@@ -232,7 +232,7 @@ class WubiImeService : InputMethodService() {
         val model = quickModel
         val variant = QuickVariant.fromId(inputPreferences.quickVariant) ?: QuickVariant.CJ3
         quickEngine = if (model == null || !model.hasVariant(variant)) null else {
-            val engine = LookupEngine(model, variant)
+            val engine = QuickEngine(model, variant)
             object : CompositionEngine by engine {
                 override fun candidates(raw: String, leftContext: String?) =
                     engine.candidates(raw, leftContext).filter { canDraw(it.text) }
