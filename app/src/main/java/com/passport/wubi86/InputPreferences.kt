@@ -50,11 +50,11 @@ class InputPreferences(context: Context) : SessionPreferences {
             .takeIf { it == QUICK_VARIANT_CJ5 } ?: QUICK_VARIANT_CJ3
         set(value) = preferences.edit().putString(KEY_QUICK_VARIANT, value).apply()
 
-    var quickAutoSpace: Boolean
+    override var quickAutoSpace: Boolean
         get() = preferences.getBoolean(KEY_QUICK_AUTO_SPACE, false)
         set(enabled) = preferences.edit().putBoolean(KEY_QUICK_AUTO_SPACE, enabled).apply()
 
-    var quickFullwidthPunctuation: Boolean
+    override var quickFullwidthPunctuation: Boolean
         get() = preferences.getBoolean(KEY_QUICK_FULLWIDTH_PUNCT, false)
         set(enabled) = preferences.edit().putBoolean(KEY_QUICK_FULLWIDTH_PUNCT, enabled).apply()
 

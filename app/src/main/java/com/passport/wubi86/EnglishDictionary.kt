@@ -1,5 +1,6 @@
 package com.passport.wubi86
 
+import com.passport.quickcore.TextPolicies
 import java.util.Locale
 
 class EnglishDictionary(wordsInFrequencyOrder: Sequence<String>) {
@@ -115,12 +116,7 @@ data class EnglishCursor(val before: String, val after: Char?, val endOffset: In
             ?.text?.replace('’', '\'')?.lowercase(Locale.ROOT)
     }
 
-    fun startsSentence(): Boolean {
-        val trimmed = before.trimEnd(' ', '\t', '\r')
-        if (trimmed.isEmpty() || trimmed.endsWith('\n')) return true
-        if (trimmed.length == before.length) return false
-        return trimmed.trimEnd('"', '\'', '”', '’', ')', ']').lastOrNull() in listOf('.', '!', '?')
-    }
+    fun startsSentence(): Boolean = TextPolicies.startsSentence(before)
 
     fun canStartQuickPeriod(): Boolean = after == null && before.lastOrNull()?.isLetterOrDigit() == true
 

@@ -85,4 +85,6 @@
     <string name="theme_system">跟隨系統</string>
     <string name="theme_light">淺色</string>
     <string name="theme_dark">深色</string>
+    <string name="quick_auto_space">中英文之間自動加空格</string>
+    <string name="quick_fullwidth">中文後使用全形標點</string>
 </resources>

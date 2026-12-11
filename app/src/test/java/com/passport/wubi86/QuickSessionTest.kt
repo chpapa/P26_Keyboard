@@ -1,8 +1,10 @@
 package com.passport.wubi86
 
+import android.text.InputType
 import android.view.KeyEvent
 import com.passport.quickcore.Candidate
 import com.passport.quickcore.CompositionEngine
+import com.passport.quickcore.Segment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,7 +20,16 @@ class QuickSessionTest {
         override fun candidates(raw: String, leftContext: String?): List<Candidate> {
             lastLeftContext = leftContext
             return (raw.length downTo 1).flatMap { length ->
-                table[raw.take(length)].orEmpty().map { Candidate(it, consumed = length) }
+                table[raw.take(length)].orEmpty().map { Candidate(it, consumed = length, segments = segmentsOf(it)) }
+            }
+        }
+
+        /** Splits a text into its Chinese and Latin runs, as the decoder describes a reading. */
+        private fun segmentsOf(text: String): List<Segment> {
+            val runs = Regex("[A-Za-z']+|[^A-Za-z']+").findAll(text).toList()
+            return runs.map { run ->
+                val lang = if (run.value[0].isLetter() && run.value[0].code < 128) Segment.Lang.EN else Segment.Lang.ZH
+                Segment(run.range.first, run.range.last + 1, run.value, lang)
             }
         }
 
@@ -41,6 +52,7 @@ class QuickSessionTest {
             "rf" to listOf("嗎"),
             "hi" to listOf("𠝹"),
             "iP" to listOf("iPhone"),
+            "helloofvdrf" to listOf("hello你好嗎"),
         ),
     )
 
@@ -447,5 +459,133 @@ class QuickSessionTest {
         h.session.onProfileChanged()
         assertEquals("of|", h.editor.display)
         assertEquals("EN", h.strip.state.modeLabel)
+    }
+
+    // ---- text options (plan section 2.10) ----
+
+    @Test
+    fun textOptionsAreOffByDefault() {
+        val h = quick()
+        h.type("ofvdrfhello")
+        h.pick(0)
+        h.withZ(KeyEvent.KEYCODE_B)
+        h.type("hello")
+        h.space()
+        assertEquals("你好嗎hello!hello |", h.editor.display)
+    }
+
+    @Test
+    fun autoCapitaliseAppliesToLettersCommittedAtASentenceStart() {
+        val h = quick { preferences.englishAutoCapitalize = true }
+        h.type("hello")
+        h.space()
+        h.type("world")
+        h.withZ(KeyEvent.KEYCODE_M)
+        h.space()
+        h.type("ok")
+        h.enter()
+        assertEquals("Hello world. Ok|", h.editor.display)
+    }
+
+    @Test
+    fun autoCapitaliseLeavesEnglishAfterChineseAndTypedCapitalsAlone() {
+        val h = quick { preferences.englishAutoCapitalize = true }
+        h.type("ofvdrf")
+        h.pick(0)
+        h.space()
+        h.type("hello")
+        h.withZ(KeyEvent.KEYCODE_B)
+        assertEquals("你好嗎 hello!|", h.editor.display)
+
+        val typed = quick { preferences.englishAutoCapitalize = true }
+        typed.type("i")
+        typed.longPress('p')
+        typed.space()
+        assertEquals("iP |", typed.editor.display)
+    }
+
+    @Test
+    fun autoCapitaliseAppliesToAPickedCandidateThatStartsWithEnglish() {
+        val h = quick { preferences.englishAutoCapitalize = true }
+        h.type("helloofvdrf")
+        h.pick(0)
+        assertEquals("Hello你好嗎|", h.editor.display)
+        h.backspace()
+        assertEquals("{helloofvdrf}|", h.editor.display)
+    }
+
+    @Test
+    fun autoCapitaliseStaysOffInFieldsThatAskForNoSuggestions() {
+        val h = quick(FakeEditor(inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)) {
+            preferences.englishAutoCapitalize = true
+        }
+        h.type("hello")
+        h.space()
+        assertEquals("hello |", h.editor.display)
+    }
+
+    @Test
+    fun autoSpaceSeparatesChineseFromEnglishAndDigits() {
+        val h = quick { preferences.quickAutoSpace = true }
+        h.type("ofvdrf")
+        h.pick(0)
+        h.type("hello")
+        h.enter()
+        h.type("of")
+        h.pick(0)
+        h.withZ(KeyEvent.KEYCODE_E)
+        h.type("vd")
+        h.pick(0)
+        h.withZ(KeyEvent.KEYCODE_B)
+        assertEquals("你好嗎 hello 你 3 好!|", h.editor.display)
+    }
+
+    @Test
+    fun autoSpaceSeparatesTheSegmentsOfAMixedCandidateAndUndoStillWorks() {
+        val h = quick { preferences.quickAutoSpace = true }
+        h.type("ofvdrfhello")
+        h.pick(0)
+        assertEquals("你好嗎 hello|", h.editor.display)
+        h.backspace()
+        assertEquals("{ofvdrfhello}|", h.editor.display)
+    }
+
+    @Test
+    fun autoSpaceDoesNotDoubleASpaceTheUserTyped() {
+        val h = quick { preferences.quickAutoSpace = true }
+        h.type("ofvdrf")
+        h.pick(0)
+        h.space()
+        h.type("hello")
+        h.space()
+        h.type("of")
+        h.pick(0)
+        assertEquals("你好嗎 hello 你|", h.editor.display)
+    }
+
+    @Test
+    fun fullWidthPunctuationFollowsChineseTextOnly() {
+        val h = quick { preferences.quickFullwidthPunctuation = true }
+        h.type("ofvdrf")
+        h.pick(0)
+        h.withZ(KeyEvent.KEYCODE_V)
+        h.withZ(KeyEvent.KEYCODE_B)
+        h.type("hello")
+        h.withZ(KeyEvent.KEYCODE_B)
+        h.withZ(KeyEvent.KEYCODE_A)
+        assertEquals("你好嗎？！hello!@|", h.editor.display)
+    }
+
+    @Test
+    fun fullWidthPunctuationLeavesCustomZOutputsAlone() {
+        val h = quick {
+            preferences.quickFullwidthPunctuation = true
+            preferences.zOutputs = FnMap.characters + (KeyEvent.KEYCODE_B to ".") + (KeyEvent.KEYCODE_M to "...")
+        }
+        h.type("of")
+        h.pick(0)
+        h.withZ(KeyEvent.KEYCODE_B)
+        h.withZ(KeyEvent.KEYCODE_M)
+        assertEquals("你....|", h.editor.display)
     }
 }

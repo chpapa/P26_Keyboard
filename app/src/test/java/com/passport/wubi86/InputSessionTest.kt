@@ -643,4 +643,11 @@ class InputSessionTest {
         assertEquals("까", h.strip.state.buffer)
         assertNotNull(h.strip.state.candidates.firstOrNull())
     }
+
+    @Test
+    fun englishAutoCapitaliseAlsoFollowsAChineseFullStop() {
+        val h = english { preferences.englishAutoCapitalize = true; editor.setText("你好。") }
+        h.type("ok")
+        assertEquals("你好。Ok|", h.editor.display)
+    }
 }

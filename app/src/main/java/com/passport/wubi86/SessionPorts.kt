@@ -35,6 +35,8 @@ interface SessionPreferences {
     val englishNextWord: Boolean
     val englishAutoCorrect: Boolean
     val quickLearning: Boolean
+    val quickAutoSpace: Boolean
+    val quickFullwidthPunctuation: Boolean
     fun snapshot(): KeyInterpreter.Config
     fun zCharacters(): Map<Int, String>
 }

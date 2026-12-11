@@ -206,6 +206,10 @@ class SettingsActivity : Activity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         })
+        addView(toggle(R.string.quick_auto_space, preferences.quickAutoSpace) { preferences.quickAutoSpace = it })
+        addView(toggle(R.string.quick_fullwidth, preferences.quickFullwidthPunctuation) {
+            preferences.quickFullwidthPunctuation = it
+        })
     }
 
     private fun keysCard() = card(R.string.section_keys) {

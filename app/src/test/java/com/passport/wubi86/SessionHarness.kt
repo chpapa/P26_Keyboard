@@ -171,6 +171,8 @@ class FakePreferences(override var profile: InputProfile = InputProfile.CHINESE)
     override var englishNextWord = false
     override var englishAutoCorrect = false
     override var quickLearning = true
+    override var quickAutoSpace = false
+    override var quickFullwidthPunctuation = false
     var config = KeyInterpreter.Config()
     var zOutputs: Map<Int, String> = FnMap.characters
 

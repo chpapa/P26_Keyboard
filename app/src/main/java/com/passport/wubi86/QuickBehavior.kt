@@ -3,6 +3,8 @@ package com.passport.wubi86
 import android.view.KeyEvent
 import com.passport.quickcore.Candidate
 import com.passport.quickcore.CompositionEngine
+import com.passport.quickcore.Segment
+import com.passport.quickcore.TextPolicies
 
 /**
  * Key rules of the Hong Kong 速成 profile: letters compose inline as typed, Space and Enter
@@ -111,8 +113,9 @@ internal class QuickBehavior(
             }
         }
         undo = null
+        val default = text == FnMap.characters[keyCode]
         if (raw.isNotEmpty()) commitRaw()
-        commitDirect(text)
+        commitDirect(text, punctuation = default)
     }
 
     /** Before Z+Space and Z+Enter: the letters stay as typed. */
@@ -136,11 +139,12 @@ internal class QuickBehavior(
         val picked = candidates.getOrNull(index) ?: return
         val consumed = raw.take(picked.consumed)
         val remainder = raw.drop(picked.consumed)
-        if (!editor.commitReplacingComposition(picked.text, remainder)) return
-        cursor.replaced(removed = raw.length, steps = listOf(picked.text.length, picked.text.length + remainder.length))
+        val text = pickedText(picked)
+        if (!editor.commitReplacingComposition(text, remainder)) return
+        cursor.replaced(removed = raw.length, steps = listOf(text.length, text.length + remainder.length))
         if (learning) engine()?.onPicked(raw, picked, leftContext)
-        undo = Undo(picked.text, consumed, leftContext)
-        leftContext = (leftContext.orEmpty() + picked.text).takeLast(CONTEXT_LENGTH)
+        undo = Undo(text, consumed, leftContext)
+        leftContext = (leftContext.orEmpty() + text).takeLast(CONTEXT_LENGTH)
         raw = remainder
         decode()
     }
@@ -184,16 +188,47 @@ internal class QuickBehavior(
     }
 
     private fun commitRaw(suffix: String = "") {
-        val text = raw + suffix
+        var word = raw
+        if (autoCapitalise) word = TextPolicies.capitalise(word, leftContext)
+        if (preferences.quickAutoSpace) word = TextPolicies.spaced(word, leftContext)
+        val text = word + suffix
         editor.commitReplacingComposition(text, "")
         cursor.replaced(removed = raw.length, steps = listOf(text.length))
         if (learning) engine()?.onRawCommitted(raw)
         clear()
     }
 
-    private fun commitDirect(text: String) {
-        editor.commit(text)
-        cursor.replaced(removed = 0, steps = listOf(text.length))
+    /** Commits [text] with nothing composing. [punctuation]: a Z-layer default that may turn full-width. */
+    private fun commitDirect(text: String, punctuation: Boolean = false) {
+        var output = text
+        val fullWidth = punctuation && preferences.quickFullwidthPunctuation
+        val autoSpace = preferences.quickAutoSpace && policy.compose && text.isNotBlank()
+        if (fullWidth || autoSpace) {
+            val before = editor.textBeforeCursor(2)
+            if (fullWidth) output = TextPolicies.fullWidth(output, before)
+            if (autoSpace) output = TextPolicies.spaced(output, before)
+        }
+        editor.commit(output)
+        cursor.replaced(removed = 0, steps = listOf(output.length))
+    }
+
+    private val autoCapitalise: Boolean
+        get() = preferences.englishAutoCapitalize && editor.allowsEnglishTextFeatures(automatic = true)
+
+    /** The text to commit for [picked], after the optional capital and spaces. */
+    private fun pickedText(picked: Candidate): String {
+        val parts = picked.segments.map { it.text }
+        val described = parts.isNotEmpty() && parts.joinToString("") == picked.text
+        var text = picked.text
+        if (described) {
+            val first = picked.segments.first()
+            val head = if (autoCapitalise && first.lang == Segment.Lang.EN) {
+                TextPolicies.capitalise(first.text, leftContext)
+            } else first.text
+            val cased = listOf(head) + parts.drop(1)
+            text = if (preferences.quickAutoSpace) TextPolicies.joinSpaced(cased) else cased.joinToString("")
+        }
+        return if (preferences.quickAutoSpace) TextPolicies.spaced(text, leftContext) else text
     }
 
     private fun clear() {
@@ -259,7 +294,7 @@ internal class QuickBehavior(
     }
 
     companion object {
-        private const val CONTEXT_LENGTH = 8
+        private const val CONTEXT_LENGTH = 16
         private const val REMEMBERED = 24
         private val PICK_KEYS = listOf(
             KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_T,
