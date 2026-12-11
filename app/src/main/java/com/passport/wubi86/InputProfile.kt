@@ -17,7 +17,9 @@ enum class InputProfile(
     JAPANESE("ja", "日本語", WubiEngine.Mode.JAPANESE,
         listOf(DictionaryKind.JAPANESE, DictionaryKind.ENGLISH, DictionaryKind.NEXT_WORD)),
     KOREAN("ko", "한국어", WubiEngine.Mode.KOREAN,
-        listOf(DictionaryKind.KOREAN, DictionaryKind.ENGLISH, DictionaryKind.NEXT_WORD));
+        listOf(DictionaryKind.KOREAN, DictionaryKind.ENGLISH, DictionaryKind.NEXT_WORD)),
+    CHINESE_HK("zh-HK", "繁體中文（香港）", WubiEngine.Mode.QUICK,
+        listOf(DictionaryKind.ENGLISH, DictionaryKind.NEXT_WORD));
 
     fun localized(context: Context): Context {
         val config = Configuration(context.resources.configuration)

@@ -29,6 +29,11 @@ class InputSession(
     private var englishContext: EnglishCursor? = null
     private var phoneticCursor: Int? = null
     private var englishCandidates = emptyList<Candidate>()
+    private val quick = QuickBehavior(editor, preferences, dictionaries::quickEngine, view)
+
+    /** True while the 速成 rules apply: the HK profile, not toggled to English. */
+    private val quickActive: Boolean get() = engine.mode == WubiEngine.Mode.QUICK
+    private val compositionEmpty: Boolean get() = if (quickActive) !quick.composing else engine.buffer.isEmpty()
 
     var hasTextInput: Boolean = false
         private set
@@ -36,8 +41,10 @@ class InputSession(
     var strip: StripState = StripState(engine.mode.label, "", emptyList())
         private set
 
-    fun onStartInput(hasTextInput: Boolean) {
+    /** [cursor] is the cursor position in the field, if the editor gave one. */
+    fun onStartInput(hasTextInput: Boolean, policy: FieldPolicy = FieldPolicy.TEXT, cursor: Int? = null) {
         this.hasTextInput = hasTextInput
+        quick.onStartInput(policy, cursor)
         clearEnglishContext()
         lastManualSpace = null
         keyInterpreter.cancelAll()
@@ -49,6 +56,7 @@ class InputSession(
 
     fun onFinishInput() {
         hasTextInput = false
+        quick.finish()
         clearEnglishContext()
         lastManualSpace = null
         keyInterpreter.cancelAll()
@@ -69,6 +77,7 @@ class InputSession(
         keyInterpreter.cancelAll()
         lastManualSpace = null
         clearEnglishContext()
+        quick.finish()
         engine.setMode(preferences.profile.mainMode)
         view.showFnHint(null)
         view.showXHint(false)
@@ -80,12 +89,26 @@ class InputSession(
         render()
     }
 
+    /** The 速成 data finished loading, or a setting that changes its candidates was switched. */
+    fun onQuickEngineChanged() {
+        quick.refreshCandidates()
+        render()
+    }
+
     fun onDictionaryReloaded() {
         engine.reloadCandidates()
         render()
     }
 
-    fun onSelectionChanged(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int) {
+    fun onSelectionChanged(
+        oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int,
+        composingStart: Int = -1, composingEnd: Int = -1,
+    ) {
+        if (preferences.profile.mainMode == WubiEngine.Mode.QUICK) {
+            val wasComposing = quick.composing
+            quick.onSelectionChanged(newSelStart, newSelEnd, composingStart, composingEnd)
+            if (wasComposing != quick.composing) render()
+        }
         if (!hasTextInput || oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
         when {
             engine.mode == WubiEngine.Mode.ENGLISH -> render()
@@ -105,7 +128,7 @@ class InputSession(
             key.keyCode,
             key.eventTime,
             key.repeatCount,
-            compositionEmpty = engine.buffer.isEmpty(),
+            compositionEmpty = compositionEmpty,
             config = preferences.snapshot(),
         )
         applyActions(result.actions, key.downTime.takeIf { freshSpacePress }, shift = key.shift)
@@ -120,6 +143,11 @@ class InputSession(
         if (!result.consumed && engine.mode.isPhonetic && engine.buffer.isNotEmpty() &&
             (key.unicodeChar != 0 || key.deviceKeyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT)) {
             commitFinishedBuffer()
+            render()
+        }
+        if (!result.consumed && quickActive && quick.composing) {
+            // The key goes to the editor: the letters must be in the text before it arrives.
+            quick.finish()
             render()
         }
         return result.consumed
@@ -140,6 +168,11 @@ class InputSession(
     fun onPick(index: Int) {
         val candidate = strip.candidates.getOrNull(index)?.text ?: return
         lastManualSpace = null
+        if (quickActive) {
+            quick.pick(index)
+            render()
+            return
+        }
         if (engine.mode == WubiEngine.Mode.ENGLISH) {
             val context = englishContext
             if (context != null && usesEnglishTextFeatures(automatic = false) && englishCandidates.any { it.text == candidate }) {
@@ -159,6 +192,11 @@ class InputSession(
     }
 
     fun render() {
+        if (quickActive) {
+            strip = StripState(engine.mode.label, buffer = "", candidates = quick.candidates, numbered = true)
+            view.update(strip)
+            return
+        }
         val state = engine.state()
         val suggest = preferences.englishSuggestions
         val predict = preferences.englishNextWord
@@ -191,6 +229,7 @@ class InputSession(
         if (actions.isEmpty()) return
         actions.forEach { action ->
             if (action != KeyInterpreter.Action.Space) lastManualSpace = null
+            if (quickActive && applyQuickAction(action)) return@forEach
             when (action) {
                 is KeyInterpreter.Action.Letter -> {
                     val capitalize = preferences.englishAutoCapitalize && usesEnglishTextFeatures(automatic = true) &&
@@ -217,7 +256,7 @@ class InputSession(
                     scheduler.postDelayed(action.delayMs) {
                         val result = keyInterpreter.onXHintTimeout(
                             action.pressId,
-                            compositionEmpty = engine.buffer.isEmpty(),
+                            compositionEmpty = compositionEmpty,
                         )
                         applyActions(result.actions)
                     }
@@ -242,6 +281,28 @@ class InputSession(
             }
         }
         render()
+    }
+
+    /** Handles [action] by the 速成 rules. Returns false for actions that are the same in every mode. */
+    private fun applyQuickAction(action: KeyInterpreter.Action): Boolean {
+        when (action) {
+            is KeyInterpreter.Action.Letter -> quick.letter(action.char, action.uppercase)
+            is KeyInterpreter.Action.FnCharacter -> quick.fnCharacter(action.text, action.keyCode)
+            KeyInterpreter.Action.Space -> quick.space()
+            KeyInterpreter.Action.Enter -> quick.enter()
+            KeyInterpreter.Action.Backspace -> quick.backspace()
+            KeyInterpreter.Action.LiteralNewline -> quick.newline()
+            KeyInterpreter.Action.ToggleMode -> {
+                quick.commitPending()
+                engine.setMode(preferences.profile.nextMode(engine.mode))
+            }
+            is KeyInterpreter.Action.XCommand -> {
+                quick.onForeignEdit()
+                editor.performXCommand(action.command)
+            }
+            else -> return false
+        }
+        return true
     }
 
     private fun commitFinishedBuffer() {

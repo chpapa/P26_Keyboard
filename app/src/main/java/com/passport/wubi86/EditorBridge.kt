@@ -116,7 +116,58 @@ class EditorBridge(
         return down || up
     }
 
+    override fun setComposing(text: String): Boolean = connection()?.setComposingText(text, 1) == true
+
+    override fun finishComposing(): Boolean = connection()?.finishComposingText() == true
+
+    override fun commitReplacingComposition(text: String, newComposing: String): Boolean {
+        val ic = connection() ?: return false
+        ic.beginBatchEdit()
+        return try {
+            ic.commitText(text, 1) && (newComposing.isEmpty() || ic.setComposingText(newComposing, 1))
+        } finally {
+            ic.endBatchEdit()
+        }
+    }
+
+    override fun undoCommit(committed: String, remainder: String, restore: String): Boolean {
+        val ic = connection() ?: return false
+        val expected = committed + remainder
+        if (!ic.getSelectedText(0).isNullOrEmpty()) return false
+        if (ic.getTextBeforeCursor(expected.length, 0)?.toString() != expected) return false
+        ic.beginBatchEdit()
+        return try {
+            if (remainder.isNotEmpty()) ic.setComposingText("", 1) else ic.finishComposingText()
+            ic.deleteSurroundingText(committed.length, 0)
+            ic.setComposingText(restore, 1)
+        } finally {
+            ic.endBatchEdit()
+        }
+    }
+
+    override fun textBeforeCursor(length: Int): String? =
+        connection()?.getTextBeforeCursor(length, 0)?.toString()
+
+    fun fieldPolicy(): FieldPolicy = editorInfo().let { fieldPolicy(it?.inputType, it?.imeOptions ?: 0) }
+
     companion object {
+        /** Where the Quick profile composes and learns. Null [inputType] means no editor. */
+        fun fieldPolicy(inputType: Int?, imeOptions: Int): FieldPolicy {
+            val type = inputType ?: return FieldPolicy.DIRECT
+            if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return FieldPolicy.DIRECT
+            when (type and InputType.TYPE_MASK_VARIATION) {
+                InputType.TYPE_TEXT_VARIATION_URI,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> return FieldPolicy.DIRECT
+            }
+            val private = imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0 ||
+                type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
+            return FieldPolicy(compose = true, learn = !private)
+        }
+
         /** [inputType] is `EditorInfo.inputType`, or null when there is no editor. */
         fun allowsEnglishTextFeatures(inputType: Int?, automatic: Boolean): Boolean {
             val type = inputType ?: return false

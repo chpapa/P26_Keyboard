@@ -56,6 +56,11 @@ class CandidatePager {
         return true
     }
 
+    /** Goes to the next page, or back to the first one from the last. */
+    fun nextOrFirst() {
+        pageIndex = if (canNext) pageIndex + 1 else 0
+    }
+
     fun previous(): Boolean {
         if (!canPrevious) return false
         pageIndex -= 1

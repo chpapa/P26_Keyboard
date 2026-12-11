@@ -3,9 +3,10 @@ package com.passport.wubi86
 import android.text.InputType
 import android.view.KeyEvent
 import com.passport.quickcore.Candidate
+import com.passport.quickcore.CompositionEngine
 
 /**
- * A text field for tests: a string and a selection. It follows what [EditorBridge] does to a
+ * A text field for tests: a string, a selection and a composing region. It follows what [EditorBridge] does to a
  * real editor closely enough to pin key semantics without a device.
  */
 class FakeEditor(
@@ -22,20 +23,44 @@ class FakeEditor(
     var selectionEnd: Int = 0
         private set
 
+    /** Start and end of the composing text, or -1 and -1 when there is none. */
+    var composingStart: Int = -1
+        private set
+    var composingEnd: Int = -1
+        private set
+
     /** Editor actions and edit commands, in order. */
     val events = mutableListOf<String>()
 
-    /** The text with `|` at the cursor, or `[` `]` around a selection. */
+    /**
+     * The text with `|` at the cursor, or `[` `]` around a selection, and `{` `}` around the
+     * composing text.
+     */
     val display: String
-        get() = if (selectionStart == selectionEnd) {
-            text.substring(0, selectionEnd) + "|" + text.substring(selectionEnd)
-        } else {
-            text.substring(0, selectionStart) + "[" + text.substring(selectionStart, selectionEnd) + "]" +
-                text.substring(selectionEnd)
+        get() {
+            val marks = mutableListOf<Pair<Int, String>>()
+            if (composingStart >= 0) {
+                marks += composingStart to "{"
+                marks += composingEnd to "}"
+            }
+            if (selectionStart == selectionEnd) {
+                marks += selectionEnd to "|"
+            } else {
+                marks += selectionStart to "["
+                marks += selectionEnd to "]"
+            }
+            val result = StringBuilder(text)
+            // Insert from the back so earlier positions stay valid; "}" goes before "|" at one place.
+            marks.withIndex().sortedWith(compareBy({ -it.value.first }, { -it.index })).forEach {
+                result.insert(it.value.first, it.value.second)
+            }
+            return result.toString()
         }
 
     fun setText(value: String, cursor: Int = value.length) {
         text = value
+        composingStart = -1
+        composingEnd = -1
         select(cursor, cursor)
     }
 
@@ -50,9 +75,43 @@ class FakeEditor(
     }
 
     override fun commit(text: String): Boolean {
-        replace(selectionStart, selectionEnd, text)
+        if (composingStart >= 0) replace(composingStart, composingEnd, text)
+        else replace(selectionStart, selectionEnd, text)
+        composingStart = -1
+        composingEnd = -1
         return true
     }
+
+    override fun setComposing(text: String): Boolean {
+        val start = if (composingStart >= 0) composingStart else selectionStart
+        replace(start, if (composingStart >= 0) composingEnd else selectionEnd, text)
+        composingStart = if (text.isEmpty()) -1 else start
+        composingEnd = if (text.isEmpty()) -1 else start + text.length
+        return true
+    }
+
+    override fun finishComposing(): Boolean {
+        composingStart = -1
+        composingEnd = -1
+        return true
+    }
+
+    override fun commitReplacingComposition(text: String, newComposing: String): Boolean {
+        commit(text)
+        if (newComposing.isNotEmpty()) setComposing(newComposing)
+        return true
+    }
+
+    override fun undoCommit(committed: String, remainder: String, restore: String): Boolean {
+        val expected = committed + remainder
+        if (selectionStart != selectionEnd || textBeforeCursor(expected.length) != expected) return false
+        if (remainder.isNotEmpty()) setComposing("") else finishComposing()
+        replace(selectionEnd - committed.length, selectionEnd, "")
+        return setComposing(restore)
+    }
+
+    override fun textBeforeCursor(length: Int): String? =
+        text.substring((selectionEnd - length).coerceAtLeast(0), selectionEnd)
 
     override fun allowsEnglishTextFeatures(automatic: Boolean): Boolean =
         EditorBridge.allowsEnglishTextFeatures(inputType, automatic)
@@ -111,6 +170,7 @@ class FakePreferences(override var profile: InputProfile = InputProfile.CHINESE)
     override var englishAutoCapitalize = false
     override var englishNextWord = false
     override var englishAutoCorrect = false
+    override var quickLearning = true
     var config = KeyInterpreter.Config()
     var zOutputs: Map<Int, String> = FnMap.characters
 
@@ -124,6 +184,9 @@ class FakeDictionaries : SessionDictionaries {
 
     override fun wubiCandidates(code: String): List<Candidate> = wubi.candidates(code)
     override fun languageDictionary(kind: DictionaryKind): ParsedDictionary? = language[kind]
+
+    var quick: CompositionEngine? = null
+    override fun quickEngine(): CompositionEngine? = quick
 }
 
 /**
@@ -140,6 +203,16 @@ class FakeStrip : SessionView {
 
     /** Index of the first candidate of the visible page. Reset when the candidates change. */
     var pageStart = 0
+
+    /** How many candidates fit on one page. */
+    var pageSize = 9
+
+    override fun indexOnPage(position: Int): Int? =
+        (pageStart + position).takeIf { position in 0 until pageSize && it in state.candidates.indices }
+
+    override fun showNextPage() {
+        pageStart = if (pageStart + pageSize < state.candidates.size) pageStart + pageSize else 0
+    }
 
     val texts: List<String> get() = state.candidates.map { it.text }
 
@@ -158,6 +231,7 @@ class FakeStrip : SessionView {
 class SessionHarness(
     profile: InputProfile = InputProfile.CHINESE,
     val editor: FakeEditor = FakeEditor(),
+    private val policy: FieldPolicy = FieldPolicy.TEXT,
     configure: SessionHarness.() -> Unit = {},
 ) {
     val preferences = FakePreferences(profile)
@@ -176,7 +250,17 @@ class SessionHarness(
             scheduler = { delayMs, task -> scheduled += (now + delayMs) to task },
             view = strip,
         )
-        session.onStartInput(hasTextInput = true)
+        session.onStartInput(hasTextInput = true, policy = policy, cursor = editor.selectionEnd)
+    }
+
+    /** While true, selection reports are kept back, as when the app answers slower than the typing. */
+    var holdReports = false
+    private val heldReports = mutableListOf<() -> Unit>()
+
+    /** Delivers the reports kept back, oldest first. */
+    fun deliverReports() {
+        holdReports = false
+        heldReports.toList().also { heldReports.clear() }.forEach { it() }
     }
 
     /** Moves time forward and runs the delayed tasks that became due. */
@@ -191,9 +275,16 @@ class SessionHarness(
     private fun <T> reportingSelection(edit: () -> T): T {
         val start = editor.selectionStart
         val end = editor.selectionEnd
+        val composing = editor.composingStart to editor.composingEnd
         return edit().also {
-            if (start != editor.selectionStart || end != editor.selectionEnd) {
-                session.onSelectionChanged(start, end, editor.selectionStart, editor.selectionEnd)
+            if (start != editor.selectionStart || end != editor.selectionEnd ||
+                composing != editor.composingStart to editor.composingEnd) {
+                val newStart = editor.selectionStart
+                val newEnd = editor.selectionEnd
+                val composingStart = editor.composingStart
+                val composingEnd = editor.composingEnd
+                val report = { session.onSelectionChanged(start, end, newStart, newEnd, composingStart, composingEnd) }
+                if (holdReports) heldReports += report else report()
             }
         }
     }

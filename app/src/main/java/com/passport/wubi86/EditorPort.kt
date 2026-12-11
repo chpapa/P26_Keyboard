@@ -11,4 +11,36 @@ interface EditorPort {
     fun normalEnter(): Boolean
     fun normalBackspace(): Boolean
     fun performXCommand(command: XFnAction): Boolean
+
+    /** Shows [text] as the composing text at the cursor, replacing the current composing text. */
+    fun setComposing(text: String): Boolean
+
+    /** Keeps the composing text in the field as ordinary text. */
+    fun finishComposing(): Boolean
+
+    /** Replaces the composing text with [text], then starts composing [newComposing] after it. */
+    fun commitReplacingComposition(text: String, newComposing: String): Boolean
+
+    /**
+     * Takes back a commit: if the text before the cursor is [committed] followed by the composing
+     * text [remainder], replaces both with the composing text [restore]. Otherwise changes
+     * nothing and returns false.
+     */
+    fun undoCommit(committed: String, remainder: String, restore: String): Boolean
+
+    /** Up to [length] characters before the cursor, or null if the editor does not say. */
+    fun textBeforeCursor(length: Int): String?
+}
+
+/** What a text field allows, decided once when input starts. */
+data class FieldPolicy(
+    /** Compose inline and offer candidates. When false, letters are typed directly. */
+    val compose: Boolean,
+    /** Learn from what the user picks and types. */
+    val learn: Boolean,
+) {
+    companion object {
+        val TEXT = FieldPolicy(compose = true, learn = true)
+        val DIRECT = FieldPolicy(compose = false, learn = false)
+    }
 }

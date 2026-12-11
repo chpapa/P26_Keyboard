@@ -41,6 +41,4 @@ object XFnMap {
         KeyEvent.KEYCODE_K to XFnAction.DOWN,
         KeyEvent.KEYCODE_I to XFnAction.UP,
     )
-
-    const val HINT = "X层   A全选 C复制 V粘贴   J← I↑ K↓ L→"
 }

@@ -87,6 +87,7 @@ class SettingsActivity : Activity() {
                 addView(action(getString(kind.title)) { showDictionary(kind) })
             }
         })
+        if (profile == InputProfile.CHINESE_HK) body.addView(quickCard())
         body.addView(englishCard())
         body.addView(keysCard())
         body.addView(card(R.string.section_reference) {
@@ -95,6 +96,7 @@ class SettingsActivity : Activity() {
                 InputProfile.ENGLISH -> R.string.guide_en
                 InputProfile.JAPANESE -> R.string.guide_ja
                 InputProfile.KOREAN -> R.string.guide_ko
+                InputProfile.CHINESE_HK -> R.string.guide_quick
             }
             addView(label(getString(instruction), 15, palette.primary))
             addView(label(getString(R.string.guide_shortcuts), 14, palette.secondary).apply {
@@ -139,6 +141,7 @@ class SettingsActivity : Activity() {
         InputProfile.ENGLISH -> R.string.profile_summary_en
         InputProfile.JAPANESE -> R.string.profile_summary_ja
         InputProfile.KOREAN -> R.string.profile_summary_ko
+        InputProfile.CHINESE_HK -> R.string.profile_summary_hk
     }
 
     private fun showProfilePicker() {
@@ -182,6 +185,27 @@ class SettingsActivity : Activity() {
         addView(toggle(R.string.english_capitalize, preferences.englishAutoCapitalize) { preferences.englishAutoCapitalize = it })
         addView(toggle(R.string.english_next_word, preferences.englishNextWord) { preferences.englishNextWord = it })
         addView(toggle(R.string.english_autocorrect, preferences.englishAutoCorrect) { preferences.englishAutoCorrect = it })
+    }
+
+    private fun quickCard() = card(R.string.section_quick) {
+        val variants = listOf(
+            InputPreferences.QUICK_VARIANT_CJ3 to R.string.quick_variant_cj3,
+            InputPreferences.QUICK_VARIANT_CJ5 to R.string.quick_variant_cj5,
+        )
+        val current = variants.indexOfFirst { it.first == preferences.quickVariant }
+        addView(action(getString(R.string.quick_variant, getString(variants[current].second))) {
+            AlertDialog.Builder(this@SettingsActivity)
+                .setTitle(R.string.quick_variant_title)
+                .setSingleChoiceItems(variants.map { getString(it.second) }.toTypedArray(), current) { dialog, index ->
+                    dialog.dismiss()
+                    if (index != current) {
+                        preferences.quickVariant = variants[index].first
+                        recreate()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        })
     }
 
     private fun keysCard() = card(R.string.section_keys) {

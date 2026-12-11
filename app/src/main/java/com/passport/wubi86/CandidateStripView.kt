@@ -42,10 +42,18 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     private var buffer = ""
     private var fnHint: String? = null
     private var xHint = false
+    private var xHintText = ""
     private var numbered = false
     private var onCandidate: (Int) -> Unit = {}
 
     val currentPageFirst: String? get() = pager.currentFirst
+
+    fun indexOnPage(position: Int): Int? = pager.indexOnPage(position)
+
+    fun showNextPage() {
+        pager.nextOrFirst()
+        renderPage()
+    }
 
     init {
         orientation = HORIZONTAL
@@ -115,6 +123,9 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         renderPage()
     }
 
+    /** The text shown while the X layer is active, in the language of the input profile. */
+    fun setXHintText(text: String) { xHintText = text }
+
     fun showXHint(show: Boolean) {
         xHint = show
         renderPage()
@@ -139,7 +150,7 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
 
     private fun renderPage() {
         content.removeAllViews()
-        val hintText = fnHint ?: XFnMap.HINT.takeIf { xHint }
+        val hintText = fnHint ?: xHintText.takeIf { xHint }
         if (hintText != null) {
             content.addView(TextView(context).apply {
                 text = hintText

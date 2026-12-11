@@ -1,6 +1,7 @@
 package com.passport.wubi86
 
 import com.passport.quickcore.Candidate
+import com.passport.quickcore.CompositionEngine
 
 /** One hardware key event, reduced to what the session reads from it. */
 data class KeyInput(
@@ -33,6 +34,7 @@ interface SessionPreferences {
     val englishAutoCapitalize: Boolean
     val englishNextWord: Boolean
     val englishAutoCorrect: Boolean
+    val quickLearning: Boolean
     fun snapshot(): KeyInterpreter.Config
     fun zCharacters(): Map<Int, String>
 }
@@ -41,6 +43,8 @@ interface SessionDictionaries {
     fun wubiCandidates(code: String): List<Candidate>
     /** The current parsed list of [kind], or null if it cannot be loaded. */
     fun languageDictionary(kind: DictionaryKind): ParsedDictionary?
+    /** The 速成 engine, or null while its data is still loading. */
+    fun quickEngine(): CompositionEngine?
 }
 
 fun interface SessionScheduler {
@@ -51,6 +55,10 @@ fun interface SessionScheduler {
 interface SessionView {
     /** Text of the first candidate on the page that is visible now, or null. */
     val currentPageFirst: String?
+    /** Index in the whole candidate list of the item at [position] (from 0) on the visible page. */
+    fun indexOnPage(position: Int): Int?
+    /** Shows the next page of candidates, or the first page after the last. */
+    fun showNextPage()
     fun update(state: StripState)
     fun showFnHint(text: String?)
     fun showXHint(visible: Boolean)

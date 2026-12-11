@@ -76,4 +76,11 @@
     <string name="theme_system">システムに合わせる</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
+    <string name="profile_summary_hk">速成と英語の混合入力 · Z + Space で英語のみに切替</string>
+    <string name="section_quick">速成</string>
+    <string name="quick_variant">コードの版 · %1$s</string>
+    <string name="quick_variant_title">速成コードの版</string>
+    <string name="quick_variant_cj3">倉頡第3版</string>
+    <string name="quick_variant_cj5">倉頡第5版</string>
+    <string name="guide_quick">速成コードや英語を続けて入力すると、文字はまず入力欄に表示されます。候補をタップするか、Z を押しながら Q〜O（1〜9）で選びます。Z + P で次のページ。前半だけ選ぶと、残りはそのまま次の選択を待ちます。Space か Enter は文字を英語としてそのまま確定します。長押しで大文字。選択直後の Backspace で取り消せます。</string>
 </resources>

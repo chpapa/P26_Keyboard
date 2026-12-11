@@ -7,7 +7,10 @@ class WubiEngine(
     constructor(lookup: (String) -> List<WubiCandidate>) : this(lookup, { _, _ -> emptyList() })
 
     enum class Mode(val label: String) {
-        WUBI("五"), ENGLISH("EN"), JAPANESE("あ"), KOREAN("한");
+        WUBI("五"), ENGLISH("EN"), JAPANESE("あ"), KOREAN("한"),
+
+        /** Hong Kong 速成. Only a label and a toggle target here: [QuickBehavior] has the rules. */
+        QUICK("速");
 
         val isPhonetic: Boolean get() = this == JAPANESE || this == KOREAN
     }
@@ -95,7 +98,7 @@ class WubiEngine(
         }
         candidates = when (mode) {
             Mode.WUBI -> lookup(buffer)
-            Mode.ENGLISH -> emptyList()
+            Mode.ENGLISH, Mode.QUICK -> emptyList()
             Mode.JAPANESE -> {
                 val kana = reading(finalize = true)
                 (languageLookup(mode, kana) + kana + Romaji.katakana(kana))

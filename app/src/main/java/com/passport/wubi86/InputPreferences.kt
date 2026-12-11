@@ -44,6 +44,24 @@ class InputPreferences(context: Context) : SessionPreferences {
         get() = preferences.getBoolean(KEY_ENGLISH_AUTO_CORRECT, false)
         set(enabled) = preferences.edit().putBoolean(KEY_ENGLISH_AUTO_CORRECT, enabled).apply()
 
+    /** Which Cangjie version the 速成 codes follow: [QUICK_VARIANT_CJ3] or [QUICK_VARIANT_CJ5]. */
+    var quickVariant: String
+        get() = preferences.getString(KEY_QUICK_VARIANT, null)
+            .takeIf { it == QUICK_VARIANT_CJ5 } ?: QUICK_VARIANT_CJ3
+        set(value) = preferences.edit().putString(KEY_QUICK_VARIANT, value).apply()
+
+    var quickAutoSpace: Boolean
+        get() = preferences.getBoolean(KEY_QUICK_AUTO_SPACE, false)
+        set(enabled) = preferences.edit().putBoolean(KEY_QUICK_AUTO_SPACE, enabled).apply()
+
+    var quickFullwidthPunctuation: Boolean
+        get() = preferences.getBoolean(KEY_QUICK_FULLWIDTH_PUNCT, false)
+        set(enabled) = preferences.edit().putBoolean(KEY_QUICK_FULLWIDTH_PUNCT, enabled).apply()
+
+    override var quickLearning: Boolean
+        get() = preferences.getBoolean(KEY_QUICK_LEARNING, true)
+        set(enabled) = preferences.edit().putBoolean(KEY_QUICK_LEARNING, enabled).apply()
+
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         preferences.registerOnSharedPreferenceChangeListener(listener)
 
@@ -116,6 +134,13 @@ class InputPreferences(context: Context) : SessionPreferences {
         private const val KEY_ENGLISH_AUTO_CORRECT = "english_auto_correct"
         const val KEY_ENGLISH_SUGGESTIONS = "english_suggestions"
         private const val KEY_ENGLISH_SPACE_AFTER_CANDIDATE = "english_space_after_candidate"
+
+        const val KEY_QUICK_VARIANT = "quick_variant"
+        const val KEY_QUICK_LEARNING = "quick_learning"
+        private const val KEY_QUICK_AUTO_SPACE = "quick_auto_space"
+        private const val KEY_QUICK_FULLWIDTH_PUNCT = "quick_fullwidth_punct"
+        const val QUICK_VARIANT_CJ3 = "cj3"
+        const val QUICK_VARIANT_CJ5 = "cj5"
 
         private const val FILE_NAME = "input_preferences"
         private const val KEY_LETTER_LONG = "letter_long_press_ms"

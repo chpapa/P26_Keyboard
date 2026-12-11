@@ -12,6 +12,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import com.passport.quickcore.CompositionEngine
 
 /** Android lifecycle, the view and dictionary loading. Key semantics live in [InputSession]. */
 class WubiImeService : InputMethodService() {
@@ -36,10 +37,14 @@ class WubiImeService : InputMethodService() {
                 loadedDictionaries[kind] = repository.changeVersion() to it
             } ?: cached?.second
         }
+
+        override fun quickEngine(): CompositionEngine? = null
     }
 
     private val sessionView = object : SessionView {
         override val currentPageFirst: String? get() = candidateView?.currentPageFirst
+        override fun indexOnPage(position: Int): Int? = candidateView?.indexOnPage(position)
+        override fun showNextPage() { candidateView?.showNextPage() }
         override fun update(state: StripState) { candidateView?.update(state) }
         override fun showFnHint(text: String?) { candidateView?.showFnHint(text) }
         override fun showXHint(visible: Boolean) { candidateView?.showXHint(visible) }
@@ -50,7 +55,10 @@ class WubiImeService : InputMethodService() {
             InputPreferences.KEY_THEME -> candidateView?.setDarkMode(
                 inputPreferences.themeMode.isDark(resources.configuration),
             )
-            InputPreferences.KEY_PROFILE -> session.onProfileChanged()
+            InputPreferences.KEY_PROFILE -> {
+                applyProfileStrings()
+                session.onProfileChanged()
+            }
             InputPreferences.KEY_ENGLISH_SUGGESTIONS, InputPreferences.KEY_ENGLISH_NEXT_WORD ->
                 session.onEnglishSettingsChanged()
             else -> Unit
@@ -76,6 +84,7 @@ class WubiImeService : InputMethodService() {
     override fun onCreateInputView(): View {
         return CandidateStripView(this, inputPreferences.themeMode.isDark(resources.configuration)).also { view ->
             candidateView = view
+            applyProfileStrings()
             configureInputMethodPicker()
             view.setCandidateListener(session::onPick)
             session.render()
@@ -92,6 +101,8 @@ class WubiImeService : InputMethodService() {
         session.onStartInput(
             hasTextInput = attribute != null &&
                 attribute.inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_NULL,
+            policy = EditorBridge.fieldPolicy(attribute?.inputType, attribute?.imeOptions ?: 0),
+            cursor = attribute?.initialSelEnd?.takeIf { it >= 0 && it == attribute.initialSelStart },
         )
     }
 
@@ -113,6 +124,10 @@ class WubiImeService : InputMethodService() {
     override fun onCustomImeSwitcherButtonRequestedVisible(visible: Boolean) {
         customSwitcherVisible = visible
         configureInputMethodPicker()
+    }
+
+    private fun applyProfileStrings() {
+        candidateView?.setXHintText(inputPreferences.profile.localized(this).getString(R.string.x_layer_hint))
     }
 
     private fun configureInputMethodPicker() {
@@ -137,7 +152,7 @@ class WubiImeService : InputMethodService() {
         candidatesStart: Int, candidatesEnd: Int,
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        session.onSelectionChanged(oldSelStart, oldSelEnd, newSelStart, newSelEnd)
+        session.onSelectionChanged(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

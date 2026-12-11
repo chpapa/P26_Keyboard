@@ -80,4 +80,12 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+    <string name="profile_summary_hk">速成和英文混合输入 · Z + Space 切换纯英文</string>
+    <string name="section_quick">速成</string>
+    <string name="quick_variant">取码版本 · %1$s</string>
+    <string name="quick_variant_title">速成取码版本</string>
+    <string name="quick_variant_cj3">仓颉三代</string>
+    <string name="quick_variant_cj5">仓颉五代</string>
+    <string name="guide_quick">连续输入速成码或英文，字母会先显示在输入框中。点候选，或按住 Z 再按 Q 至 O（1 至 9）选字；Z + P 下一页。只选了前半时，其余字母继续等待选字。Space 或 Enter 会把字母作为英文原样提交。长按输入大写。选字后立即按 Backspace 可撤销。</string>
+    <string name="x_layer_hint">X层   A全选 C复制 V粘贴   J← I↑ K↓ L→</string>
 </resources>
