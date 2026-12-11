@@ -52,15 +52,15 @@ class DictionaryParserTest {
 
         assertEquals(
             listOf(
-                WubiCandidate("工", null),
-                WubiCandidate("甲", 'a'),
-                WubiCandidate("乙", 'b'),
-                WubiCandidate("丁", 'c'),
-                WubiCandidate("丙", 'a'),
+                WubiCandidate("工", null, consumed = 1),
+                WubiCandidate("甲", 'a', consumed = 1),
+                WubiCandidate("乙", 'b', consumed = 1),
+                WubiCandidate("丁", 'c', consumed = 1),
+                WubiCandidate("丙", 'a', consumed = 1),
             ),
             parsed.candidates("a"),
         )
-        assertEquals(listOf(WubiCandidate("甲", null), WubiCandidate("丙", 'a')), parsed.candidates("aa"))
+        assertEquals(listOf(WubiCandidate("甲", null, consumed = 2), WubiCandidate("丙", 'a', consumed = 2)), parsed.candidates("aa"))
         assertEquals(emptyList<WubiCandidate>(), parsed.candidates("z"))
     }
 
@@ -98,7 +98,7 @@ class DictionaryParserTest {
         val candidates = DictionaryParser.parse(text).candidates("a")
 
         assertEquals(ParsedDictionary.PREFIX_RESULT_LIMIT, candidates.size)
-        assertEquals(WubiCandidate("精确", null), candidates.first())
+        assertEquals(WubiCandidate("精确", null, consumed = 1), candidates.first())
         assertEquals(candidates.size, candidates.map { it.text }.distinct().size)
     }
 }

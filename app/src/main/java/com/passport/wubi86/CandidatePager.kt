@@ -10,6 +10,15 @@ class CandidatePager {
 
     val currentItems: List<WubiCandidate> get() = pages.getOrNull(pageIndex)?.items.orEmpty()
     val currentFirst: String? get() = currentItems.firstOrNull()?.text
+
+    /**
+     * Index, in the list given to [repaginate], of the item at [position] (from 0) on the
+     * visible page, or null if the page has no such item.
+     */
+    fun indexOnPage(position: Int): Int? {
+        if (position !in currentItems.indices) return null
+        return pages.take(pageIndex).sumOf { it.items.size } + position
+    }
     val canPrevious: Boolean get() = pageIndex > 0
     val canNext: Boolean get() = pageIndex < pages.lastIndex
 

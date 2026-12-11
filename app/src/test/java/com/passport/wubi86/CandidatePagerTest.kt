@@ -67,4 +67,20 @@ class CandidatePagerTest {
         assertEquals(1, pager.pages.size)
         assertEquals(listOf("1", "2"), pager.currentItems.map { it.text })
     }
+
+    @Test
+    fun indexOnPageCountsFromTheStartOfTheWholeList() {
+        val pager = CandidatePager()
+        pager.repaginate((1..5).map { WubiCandidate(it.toString(), null) }, availableWidthPx = 45) { 20 }
+
+        assertEquals(0, pager.indexOnPage(0))
+        assertEquals(1, pager.indexOnPage(1))
+        assertEquals(null, pager.indexOnPage(2))
+
+        repeat(2) { pager.next() }
+        assertEquals(listOf("5"), pager.currentItems.map { it.text })
+        assertEquals(4, pager.indexOnPage(0))
+        assertEquals(null, pager.indexOnPage(1))
+        assertEquals(null, pager.indexOnPage(-1))
+    }
 }

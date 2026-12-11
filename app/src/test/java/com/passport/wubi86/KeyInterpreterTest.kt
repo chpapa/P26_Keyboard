@@ -31,7 +31,7 @@ class KeyInterpreterTest {
     fun zHeldBeyondThresholdThenQStillOnlyProducesOne() {
         val keys = KeyInterpreter()
         keys.onKeyDown(KeyEvent.KEYCODE_Z, 0)
-        assertEquals(listOf(KeyInterpreter.Action.FnCharacter("1")), keys.onKeyDown(KeyEvent.KEYCODE_Q, 1500).actions)
+        assertEquals(listOf(KeyInterpreter.Action.FnCharacter("1", KeyEvent.KEYCODE_Q)), keys.onKeyDown(KeyEvent.KEYCODE_Q, 1500).actions)
         assertTrue(keys.onKeyUp(KeyEvent.KEYCODE_Q, 1510).actions.isEmpty())
         assertEquals(listOf(KeyInterpreter.Action.FnHint(null)), keys.onKeyUp(KeyEvent.KEYCODE_Z, 1600).actions)
     }
@@ -44,12 +44,12 @@ class KeyInterpreterTest {
         assertTrue(hint.text.orEmpty().startsWith("Q👩‍💻 W2"))
 
         outputs = FnMap.characters + (KeyEvent.KEYCODE_Q to "→")
-        assertEquals(listOf(KeyInterpreter.Action.FnCharacter("👩‍💻")), keys.onKeyDown(KeyEvent.KEYCODE_Q, 20).actions)
+        assertEquals(listOf(KeyInterpreter.Action.FnCharacter("👩‍💻", KeyEvent.KEYCODE_Q)), keys.onKeyDown(KeyEvent.KEYCODE_Q, 20).actions)
         keys.onKeyUp(KeyEvent.KEYCODE_Q, 30)
         keys.onKeyUp(KeyEvent.KEYCODE_Z, 40)
 
         keys.onKeyDown(KeyEvent.KEYCODE_Z, 50)
-        assertEquals(listOf(KeyInterpreter.Action.FnCharacter("→")), keys.onKeyDown(KeyEvent.KEYCODE_Q, 60).actions)
+        assertEquals(listOf(KeyInterpreter.Action.FnCharacter("→", KeyEvent.KEYCODE_Q)), keys.onKeyDown(KeyEvent.KEYCODE_Q, 60).actions)
         assertEquals(listOf(KeyInterpreter.Action.ToggleMode), keys.onKeyDown(KeyEvent.KEYCODE_SPACE, 70).actions)
         assertEquals(listOf(KeyInterpreter.Action.LiteralNewline), keys.onKeyDown(KeyEvent.KEYCODE_ENTER, 80).actions)
         assertEquals(listOf(KeyInterpreter.Action.Backspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 90).actions)
@@ -205,7 +205,7 @@ class KeyInterpreterTest {
         val keys = KeyInterpreter()
         keys.onKeyDown(KeyEvent.KEYCODE_Z, 0)
         assertEquals(
-            listOf(KeyInterpreter.Action.FnCharacter("(")),
+            listOf(KeyInterpreter.Action.FnCharacter("(", KeyEvent.KEYCODE_X)),
             keys.onKeyDown(KeyEvent.KEYCODE_X, 10).actions,
         )
         assertTrue(keys.onKeyUp(KeyEvent.KEYCODE_X, 20).actions.isEmpty())
@@ -225,6 +225,20 @@ class KeyInterpreterTest {
         assertEquals(
             listOf(KeyInterpreter.Action.FnHint(null), KeyInterpreter.Action.Letter('z', false)),
             keys.onKeyUp(KeyEvent.KEYCODE_Z, 2_200).actions,
+        )
+    }
+
+    @Test
+    fun fnCharacterReportsThePressedKeyEvenWhenItsOutputIsCustomised() {
+        val keys = KeyInterpreter { FnMap.characters + (KeyEvent.KEYCODE_W to "二") }
+        keys.onKeyDown(KeyEvent.KEYCODE_Z, 0)
+        assertEquals(
+            listOf(KeyInterpreter.Action.FnCharacter("二", KeyEvent.KEYCODE_W)),
+            keys.onKeyDown(KeyEvent.KEYCODE_W, 10).actions,
+        )
+        assertEquals(
+            listOf(KeyInterpreter.Action.FnCharacter("0", KeyEvent.KEYCODE_P)),
+            keys.onKeyDown(KeyEvent.KEYCODE_P, 20).actions,
         )
     }
 }

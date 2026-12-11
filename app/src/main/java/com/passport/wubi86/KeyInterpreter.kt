@@ -12,7 +12,8 @@ class KeyInterpreter(private val zCharacters: () -> Map<Int, String> = { FnMap.c
 
     sealed interface Action {
         data class Letter(val char: Char, val uppercase: Boolean) : Action
-        data class FnCharacter(val text: String) : Action
+        /** [keyCode] is the key pressed with Z, so a caller can act on its position rather than its output. */
+        data class FnCharacter(val text: String, val keyCode: Int) : Action
         data class XCommand(val command: XFnAction) : Action
         data class ArmXHint(val pressId: Long, val delayMs: Long) : Action
         data class XHint(val visible: Boolean) : Action
@@ -66,7 +67,7 @@ class KeyInterpreter(private val zCharacters: () -> Map<Int, String> = { FnMap.c
                 KeyEvent.KEYCODE_SPACE -> Action.ToggleMode
                 KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> Action.LiteralNewline
                 KeyEvent.KEYCODE_DEL -> Action.Backspace
-                else -> activeZCharacters[keyCode]?.let(Action::FnCharacter)
+                else -> activeZCharacters[keyCode]?.let { Action.FnCharacter(it, keyCode) }
             }
             if (action != null) {
                 ownedKeys += keyCode

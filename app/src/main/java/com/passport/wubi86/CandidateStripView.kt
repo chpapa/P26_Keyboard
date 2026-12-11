@@ -42,7 +42,8 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     private var buffer = ""
     private var fnHint: String? = null
     private var xHint = false
-    private var onCandidate: (String) -> Unit = {}
+    private var numbered = false
+    private var onCandidate: (Int) -> Unit = {}
 
     val currentPageFirst: String? get() = pager.currentFirst
 
@@ -63,7 +64,8 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         renderPage()
     }
 
-    fun setCandidateListener(listener: (String) -> Unit) { onCandidate = listener }
+    /** The listener receives the index of the picked candidate in the list last given to [update]. */
+    fun setCandidateListener(listener: (Int) -> Unit) { onCandidate = listener }
 
     fun setDarkMode(dark: Boolean) {
         val newPalette = if (dark) Palette.DARK else Palette.LIGHT
@@ -91,13 +93,14 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         updateModeDescription()
     }
 
-    fun update(state: WubiEngine.State) {
-        modeView.text = state.mode.label
+    fun update(state: StripState) {
+        modeView.text = state.modeLabel
         updateModeDescription()
-        if (buffer == state.buffer && candidates == state.candidates) return
+        if (buffer == state.buffer && candidates == state.candidates && numbered == state.numbered) return
         buffer = state.buffer
         bufferView.text = buffer
         candidates = state.candidates
+        numbered = state.numbered
         paginateAndRender()
     }
 
@@ -122,7 +125,7 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         if (viewportWidth <= 0) return
         val bufferWidth = if (buffer.isEmpty()) 0 else measureWrapContentWidth(bufferView)
         pager.repaginate(candidates, viewportWidth - bufferWidth) { candidate ->
-            candidateWidthProbe.text = candidateLabel(candidate)
+            candidateWidthProbe.text = candidateLabel(candidate, if (numbered) 1 else null)
             measureWrapContentWidth(candidateWidthProbe)
         }
         renderPage()
@@ -150,10 +153,11 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
             if (buffer.isNotEmpty()) {
                 content.addView(bufferView)
             }
-            pager.currentItems.forEach { candidate ->
+            pager.currentItems.forEachIndexed { position, candidate ->
+                val index = pager.indexOnPage(position) ?: return@forEachIndexed
                 content.addView(candidateTextView().apply {
-                    text = candidateLabel(candidate)
-                    setOnClickListener { onCandidate(candidate.text) }
+                    text = candidateLabel(candidate, (position + 1).takeIf { numbered && it <= 9 })
+                    setOnClickListener { onCandidate(index) }
                 })
             }
         }
@@ -173,12 +177,19 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         maxLines = 1
     }
 
-    private fun candidateLabel(candidate: WubiCandidate): CharSequence {
-        val nextKey = candidate.nextKey ?: return candidate.text
-        return SpannableString("${candidate.text} $nextKey").apply {
-            val start = length - 1
-            setSpan(RelativeSizeSpan(0.6f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(ForegroundColorSpan(palette.accent), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    /** [number] is the 1–9 selection label drawn before the text, or null for none. */
+    private fun candidateLabel(candidate: WubiCandidate, number: Int? = null): CharSequence {
+        val nextKey = candidate.nextKey
+        if (nextKey == null && number == null) return candidate.text
+        val prefix = number?.let { "$it " }.orEmpty()
+        val suffix = nextKey?.let { " $it" }.orEmpty()
+        return SpannableString(prefix + candidate.text + suffix).apply {
+            fun small(start: Int, end: Int) {
+                setSpan(RelativeSizeSpan(0.6f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(palette.accent), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            if (number != null) small(0, prefix.length - 1)
+            if (nextKey != null) small(length - 1, length)
         }
     }
 

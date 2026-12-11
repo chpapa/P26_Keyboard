@@ -36,5 +36,6 @@ android {
 }
 
 dependencies {
+    implementation(project(":quickcore"))
     testImplementation("junit:junit:4.13.2")
 }

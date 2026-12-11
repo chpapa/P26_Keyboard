@@ -3,10 +3,10 @@ package com.passport.wubi86
 import android.content.Context
 import android.content.SharedPreferences
 
-class InputPreferences(context: Context) {
+class InputPreferences(context: Context) : SessionPreferences {
     private val preferences = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
-    var profile: InputProfile
+    override var profile: InputProfile
         get() {
             val saved = preferences.getString(KEY_PROFILE, null)
             return InputProfile.entries.firstOrNull { it.tag == saved } ?: InputProfile.CHINESE
@@ -20,27 +20,27 @@ class InputPreferences(context: Context) {
         }
         set(mode) = preferences.edit().putString(KEY_THEME, mode.name).apply()
 
-    var englishSuggestions: Boolean
+    override var englishSuggestions: Boolean
         get() = preferences.getBoolean(KEY_ENGLISH_SUGGESTIONS, true)
         set(enabled) = preferences.edit().putBoolean(KEY_ENGLISH_SUGGESTIONS, enabled).apply()
 
-    var englishSpaceAfterCandidate: Boolean
+    override var englishSpaceAfterCandidate: Boolean
         get() = preferences.getBoolean(KEY_ENGLISH_SPACE_AFTER_CANDIDATE, false)
         set(enabled) = preferences.edit().putBoolean(KEY_ENGLISH_SPACE_AFTER_CANDIDATE, enabled).apply()
 
-    var englishQuickPeriod: Boolean
+    override var englishQuickPeriod: Boolean
         get() = preferences.getBoolean(KEY_ENGLISH_QUICK_PERIOD, false)
         set(enabled) = preferences.edit().putBoolean(KEY_ENGLISH_QUICK_PERIOD, enabled).apply()
 
-    var englishAutoCapitalize: Boolean
+    override var englishAutoCapitalize: Boolean
         get() = preferences.getBoolean(KEY_ENGLISH_AUTO_CAPITALIZE, false)
         set(enabled) = preferences.edit().putBoolean(KEY_ENGLISH_AUTO_CAPITALIZE, enabled).apply()
 
-    var englishNextWord: Boolean
+    override var englishNextWord: Boolean
         get() = preferences.getBoolean(KEY_ENGLISH_NEXT_WORD, false)
         set(enabled) = preferences.edit().putBoolean(KEY_ENGLISH_NEXT_WORD, enabled).apply()
 
-    var englishAutoCorrect: Boolean
+    override var englishAutoCorrect: Boolean
         get() = preferences.getBoolean(KEY_ENGLISH_AUTO_CORRECT, false)
         set(enabled) = preferences.edit().putBoolean(KEY_ENGLISH_AUTO_CORRECT, enabled).apply()
 
@@ -50,7 +50,7 @@ class InputPreferences(context: Context) {
     fun unregisterListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         preferences.unregisterOnSharedPreferenceChangeListener(listener)
 
-    fun snapshot(): KeyInterpreter.Config = KeyInterpreter.Config(
+    override fun snapshot(): KeyInterpreter.Config = KeyInterpreter.Config(
         ordinaryLongPressMs = intValue(KEY_LETTER_LONG, DEFAULT_LETTER_LONG, LETTER_MIN, LETTER_MAX).toLong(),
         zLongPressMs = intValue(KEY_Z_LONG, DEFAULT_Z_LONG, Z_MIN, Z_MAX).toLong(),
         xFnHoldMs = intValue(KEY_X_HOLD, DEFAULT_X_HOLD, X_MIN, X_MAX).toLong(),
@@ -62,7 +62,7 @@ class InputPreferences(context: Context) {
     fun setXFnHoldMs(value: Int) = putInt(KEY_X_HOLD, value.coerceIn(X_MIN, X_MAX))
     fun setXLayerEnabled(enabled: Boolean) = preferences.edit().putBoolean(KEY_X_ENABLED, enabled).apply()
 
-    fun zCharacters(): Map<Int, String> = FnMap.characters.mapValues { (keyCode, default) ->
+    override fun zCharacters(): Map<Int, String> = FnMap.characters.mapValues { (keyCode, default) ->
         preferences.getString(zCharacterKey(keyCode), null) ?: default
     }
 

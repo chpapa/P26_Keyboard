@@ -10,26 +10,13 @@ import android.view.inputmethod.InputConnection
 class EditorBridge(
     private val connection: () -> InputConnection?,
     private val editorInfo: () -> EditorInfo?,
-) {
-    fun commit(text: String): Boolean = connection()?.commitText(text, 1) == true
+) : EditorPort {
+    override fun commit(text: String): Boolean = connection()?.commitText(text, 1) == true
 
-    fun allowsEnglishTextFeatures(automatic: Boolean): Boolean {
-        val type = editorInfo()?.inputType ?: return false
-        if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
-        // Search fields can offer tap-to-select candidates without changing the user's query.
-        if (automatic && type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0) return false
-        return when (type and InputType.TYPE_MASK_VARIATION) {
-            InputType.TYPE_TEXT_VARIATION_URI,
-            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
-            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
-            InputType.TYPE_TEXT_VARIATION_PASSWORD,
-            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> false
-            else -> true
-        }
-    }
+    override fun allowsEnglishTextFeatures(automatic: Boolean): Boolean =
+        allowsEnglishTextFeatures(editorInfo()?.inputType, automatic)
 
-    fun englishCursor(): EnglishCursor? = connection()?.let(::englishCursor)
+    override fun englishCursor(): EnglishCursor? = connection()?.let(::englishCursor)
 
     private fun englishCursor(ic: InputConnection): EnglishCursor? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -47,7 +34,7 @@ class EditorBridge(
         return EnglishCursor(before.toString(), after.firstOrNull(), null)
     }
 
-    fun replaceEnglishWord(expected: EnglishWord, suggestion: String, addSpace: Boolean): Boolean {
+    override fun replaceEnglishWord(expected: EnglishWord, suggestion: String, addSpace: Boolean): Boolean {
         val ic = connection() ?: return false
         val cursor = englishCursor(ic) ?: return false
         if (cursor.word != expected) return false
@@ -55,7 +42,7 @@ class EditorBridge(
         return replaceSuffix(ic, cursor, expected.text, replacement)
     }
 
-    fun replaceSpaceWithPeriod(expected: EnglishCursor): Boolean {
+    override fun replaceSpaceWithPeriod(expected: EnglishCursor): Boolean {
         val ic = connection() ?: return false
         if (!expected.before.endsWith(' ') || englishCursor(ic) != expected) return false
         return replaceSuffix(ic, expected, " ", ". ")
@@ -93,9 +80,9 @@ class EditorBridge(
         return extracted.startOffset + end
     }
 
-    fun literalNewline(): Boolean = commit("\n")
+    override fun literalNewline(): Boolean = commit("\n")
 
-    fun normalEnter(): Boolean {
+    override fun normalEnter(): Boolean {
         val info = editorInfo()
         val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
         if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
@@ -104,7 +91,7 @@ class EditorBridge(
         return sendKey(KeyEvent.KEYCODE_ENTER)
     }
 
-    fun normalBackspace(): Boolean {
+    override fun normalBackspace(): Boolean {
         val ic = connection() ?: return false
         val selected = ic.getSelectedText(0)
         if (!selected.isNullOrEmpty()) return ic.commitText("", 1)
@@ -112,7 +99,7 @@ class EditorBridge(
         return sendKey(KeyEvent.KEYCODE_DEL)
     }
 
-    fun performXCommand(command: XFnAction): Boolean = when (command) {
+    override fun performXCommand(command: XFnAction): Boolean = when (command) {
         XFnAction.SELECT_ALL -> connection()?.performContextMenuAction(android.R.id.selectAll) == true
         XFnAction.COPY -> connection()?.performContextMenuAction(android.R.id.copy) == true
         XFnAction.PASTE -> connection()?.performContextMenuAction(android.R.id.paste) == true
@@ -127,5 +114,24 @@ class EditorBridge(
         val down = ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         val up = ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
         return down || up
+    }
+
+    companion object {
+        /** [inputType] is `EditorInfo.inputType`, or null when there is no editor. */
+        fun allowsEnglishTextFeatures(inputType: Int?, automatic: Boolean): Boolean {
+            val type = inputType ?: return false
+            if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
+            // Search fields can offer tap-to-select candidates without changing the user's query.
+            if (automatic && type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0) return false
+            return when (type and InputType.TYPE_MASK_VARIATION) {
+                InputType.TYPE_TEXT_VARIATION_URI,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> false
+                else -> true
+            }
+        }
     }
 }

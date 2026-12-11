@@ -99,11 +99,11 @@ class WubiEngine(
             Mode.JAPANESE -> {
                 val kana = reading(finalize = true)
                 (languageLookup(mode, kana) + kana + Romaji.katakana(kana))
-                    .distinct().map { WubiCandidate(it, null) }
+                    .distinct().map { WubiCandidate(it, null, buffer.length) }
             }
             Mode.KOREAN -> {
                 val hangul = reading(finalize = true)
-                (listOf(hangul) + languageLookup(mode, hangul)).distinct().map { WubiCandidate(it, null) }
+                (listOf(hangul) + languageLookup(mode, hangul)).distinct().map { WubiCandidate(it, null, buffer.length) }
             }
         }
     }

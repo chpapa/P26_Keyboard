@@ -1,9 +1,15 @@
 package com.passport.wubi86
 
-data class WubiCandidate(
-    val text: String,
-    val nextKey: Char?,
-)
+import com.passport.quickcore.Candidate
+
+/** Transition name for [Candidate] in the Wubi, English, Japanese and Korean code. */
+typealias WubiCandidate = Candidate
+
+/** A candidate for a whole buffer of [consumed] letters; [nextKey] is shown as its hint. */
+fun WubiCandidate(text: String, nextKey: Char?, consumed: Int = 0): Candidate =
+    Candidate(text, consumed, hint = nextKey)
+
+val Candidate.nextKey: Char? get() = hint
 
 data class ParsedDictionary(
     val entries: LinkedHashMap<String, List<String>>,
@@ -15,7 +21,7 @@ data class ParsedDictionary(
         val seen = mutableSetOf<String>()
 
         entries[code].orEmpty().forEach { text ->
-            if (seen.add(text)) result += WubiCandidate(text, null)
+            if (seen.add(text)) result += WubiCandidate(text, null, code.length)
         }
 
         if (result.size >= PREFIX_RESULT_LIMIT) return result
@@ -26,7 +32,7 @@ data class ParsedDictionary(
             .forEach { (candidateCode, values) ->
                 values.forEach { text ->
                     if (seen.add(text)) {
-                        result += WubiCandidate(text, candidateCode[code.length])
+                        result += WubiCandidate(text, candidateCode[code.length], code.length)
                         if (result.size >= PREFIX_RESULT_LIMIT) return result
                     }
                 }
