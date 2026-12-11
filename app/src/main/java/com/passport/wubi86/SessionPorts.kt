@@ -25,6 +25,15 @@ data class StripState(
     val buffer: String,
     val candidates: List<Candidate>,
     val numbered: Boolean = false,
+    /** Letters are composing in the text field, so the row stays even with no candidate to show. */
+    val composing: Boolean = false,
+)
+
+/** What the button row and the symbol panel show. [panelPage] counts from 0. */
+data class ToolbarState(
+    val shift: ShiftLatch.State = ShiftLatch.State.OFF,
+    val panelOpen: Boolean = false,
+    val panelPage: Int = 0,
 )
 
 /** The settings the session reads. [InputPreferences] is the real implementation. */
@@ -56,7 +65,7 @@ fun interface SessionScheduler {
     fun postDelayed(delayMs: Long, task: () -> Unit)
 }
 
-/** The candidate row as the session sees it. */
+/** The candidate row, the button row and the symbol panel as the session see them. */
 interface SessionView {
     /** Text of the first candidate on the page that is visible now, or null. */
     val currentPageFirst: String?
@@ -67,4 +76,5 @@ interface SessionView {
     fun update(state: StripState)
     fun showFnHint(text: String?)
     fun showXHint(visible: Boolean)
+    fun updateToolbar(state: ToolbarState)
 }

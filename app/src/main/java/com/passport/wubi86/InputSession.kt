@@ -31,6 +31,18 @@ class InputSession(
     private var englishCandidates = emptyList<Candidate>()
     private val surfaceGate = SurfaceGestureGate()
     private val quick = QuickBehavior(editor, preferences, dictionaries::quickEngine, view)
+    private val shift = ShiftLatch()
+
+    /** The 速成 letter shown on key-down was made a capital by the on-screen Shift. */
+    private var heldShifted = false
+    private var panelOpen = false
+    private var panelPage = 0
+
+    /** Letter keys that went down while the symbol panel was open: their key-up is consumed too. */
+    private val panelKeysDown = HashSet<Int>()
+
+    var toolbar: ToolbarState = ToolbarState()
+        private set
 
     /** True while the 速成 rules apply: the HK profile, not toggled to English. */
     private val quickActive: Boolean get() = engine.mode == WubiEngine.Mode.QUICK
@@ -61,6 +73,9 @@ class InputSession(
 
     fun onFinishInput() {
         hasTextInput = false
+        shift.clearOneShot()
+        heldShifted = false
+        closePanel()
         quick.finish()
         clearEnglishContext()
         lastManualSpace = null
@@ -68,10 +83,13 @@ class InputSession(
         engine.clearComposition()
         view.showFnHint(null)
         view.showXHint(false)
+        pushToolbar()
     }
 
     fun onFinishInputView() {
         lastManualSpace = null
+        closePanel()
+        pushToolbar()
     }
 
     fun onDestroy() {
@@ -133,6 +151,12 @@ class InputSession(
         } else if (key.repeatCount == 0) {
             surfaceGate.onHardwareKeyDown(key.keyCode, key.eventTime)
         }
+        if (panelOpen && isLetter(key.keyCode)) {
+            // The key types the symbol shown on it: no Z layer, no X layer, no long press.
+            panelKeysDown += key.keyCode
+            if (key.repeatCount == 0 && !key.canceled) onPanelKey(key.keyCode)
+            return true
+        }
         val freshSpacePress = key.keyCode == KeyEvent.KEYCODE_SPACE && key.repeatCount == 0 && !key.canceled
         if (!freshSpacePress) lastManualSpace = null
         val result = keyInterpreter.onKeyDown(
@@ -172,6 +196,9 @@ class InputSession(
         } else {
             surfaceGate.onHardwareKeyUp(key.keyCode, key.eventTime)
         }
+        if (panelKeysDown.remove(key.keyCode)) return true
+        // A letter that was already down when the panel opened: its press was settled then.
+        if (panelOpen && isLetter(key.keyCode)) return true
         val result = keyInterpreter.onKeyUp(key.keyCode, key.eventTime, key.canceled)
         val previousSpace = lastManualSpace
         if (key.keyCode == KeyEvent.KEYCODE_SPACE && result.consumed && previousSpace?.downTime == key.downTime) {
@@ -208,9 +235,92 @@ class InputSession(
         render()
     }
 
-    fun render() {
+    // ---- the button row and the symbol panel ----
+
+    /** The on-screen Shift was tapped at [timeMs]. */
+    fun onShiftTap(timeMs: Long) {
+        shift.tap(timeMs)
+        pushToolbar()
+    }
+
+    /** A punctuation key of the button row: what is composing is committed, then [text] as plain text. */
+    fun onToolbarText(text: String) {
+        lastManualSpace = null
+        commitLiteral(text)
+        render()
+    }
+
+    /** The mode key gesture of the button row: the same as Z + Space. */
+    fun onToolbarModeSwitch() = applyActions(listOf(KeyInterpreter.Action.ToggleMode))
+
+    /** The @123 key opens the symbol panel; the same key, then a down arrow, closes it. */
+    fun onSymbolPanelToggle() {
+        if (panelOpen) {
+            closePanel()
+        } else {
+            // Keys that are down now are settled first, so nothing is typed after the panel opens.
+            applyActions(keyInterpreter.cancelAll())
+            heldShifted = false
+            lastManualSpace = null
+            if (quickActive) quick.commitPending() else commitFinishedBuffer()
+            panelOpen = true
+            panelPage = 0
+        }
+        render()
+    }
+
+    fun onSymbolPanelPage() {
+        if (!panelOpen) return
+        panelPage = (panelPage + 1) % SymbolPanelLayout.PAGE_COUNT
+        pushToolbar()
+    }
+
+    /**
+     * A key of the open panel, touched or pressed as the hardware letter [keyCode]: types its
+     * symbol on the current page. [KeyEvent.KEYCODE_SPACE] is the panel's own Space key.
+     */
+    fun onPanelKey(keyCode: Int) {
+        if (!panelOpen) return
+        if (keyCode == KeyEvent.KEYCODE_SPACE) {
+            applyActions(listOf(KeyInterpreter.Action.Space))
+            return
+        }
+        val symbol = SymbolPanelLayout.symbol(panelPage, keyCode) ?: return
+        lastManualSpace = null
+        commitLiteral(symbol)
+        render()
+    }
+
+    private fun commitLiteral(text: String) {
         if (quickActive) {
-            strip = StripState(engine.mode.label, buffer = "", candidates = quick.candidates, numbered = true)
+            quick.literal(text)
+        } else {
+            commitFinishedBuffer()
+            editor.commit(text)
+        }
+    }
+
+    private fun closePanel() {
+        panelOpen = false
+        panelPage = 0
+    }
+
+    private fun pushToolbar() {
+        val next = ToolbarState(shift.state, panelOpen, panelPage)
+        if (next == toolbar) return
+        toolbar = next
+        view.updateToolbar(next)
+    }
+
+    private fun isLetter(keyCode: Int) = keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z
+
+    fun render() {
+        pushToolbar()
+        if (quickActive) {
+            strip = StripState(
+                engine.mode.label, buffer = "", candidates = quick.candidates, numbered = true,
+                composing = quick.composing,
+            )
             view.update(strip)
             return
         }
@@ -238,13 +348,15 @@ class InputSession(
             modeLabel = state.mode.label,
             buffer = state.buffer,
             candidates = if (state.mode == WubiEngine.Mode.ENGLISH) englishCandidates else state.candidates,
+            composing = state.buffer.isNotEmpty(),
         )
         view.update(strip)
     }
 
     private fun applyActions(actions: List<KeyInterpreter.Action>, spaceDownTime: Long? = null, shift: Boolean = false) {
         if (actions.isEmpty()) return
-        actions.forEach { action ->
+        actions.forEach { typed ->
+            val action = shifted(typed)
             if (action != KeyInterpreter.Action.Space) lastManualSpace = null
             if (quickActive && applyQuickAction(action)) return@forEach
             when (action) {
@@ -309,14 +421,32 @@ class InputSession(
         render()
     }
 
+    /**
+     * Applies the on-screen Shift: a letter becomes a capital exactly as a long press makes it one,
+     * and a one-shot Shift is used up. A letter shown on key-down took its Shift then.
+     */
+    private fun shifted(action: KeyInterpreter.Action): KeyInterpreter.Action = when {
+        action !is KeyInterpreter.Action.Letter -> action
+        action.previewed -> action.copy(uppercase = action.uppercase || heldShifted).also { heldShifted = false }
+        shift.consume() -> action.copy(uppercase = true)
+        else -> action
+    }
+
     /** Handles [action] by the 速成 rules. Returns false for actions that are the same in every mode. */
     private fun applyQuickAction(action: KeyInterpreter.Action): Boolean {
         when (action) {
             is KeyInterpreter.Action.Letter ->
                 if (action.previewed) quick.heldLetterSettled(action.uppercase) else quick.letter(action.char, action.uppercase)
-            is KeyInterpreter.Action.LetterDown -> quick.letterDown(action.char)
+            is KeyInterpreter.Action.LetterDown -> {
+                quick.letterDown(action.char)
+                heldShifted = shift.consume()
+                if (heldShifted) quick.heldLetterLong()
+            }
             is KeyInterpreter.Action.LetterLong -> quick.heldLetterLong()
-            is KeyInterpreter.Action.LetterCancelled -> quick.heldLetterCancelled()
+            is KeyInterpreter.Action.LetterCancelled -> {
+                heldShifted = false
+                quick.heldLetterCancelled()
+            }
             is KeyInterpreter.Action.FnCharacter -> quick.fnCharacter(action.text, action.keyCode)
             KeyInterpreter.Action.Space -> quick.space()
             KeyInterpreter.Action.Enter -> quick.enter()

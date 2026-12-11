@@ -7,6 +7,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
 import android.util.Log
 import android.view.KeyEvent
@@ -32,7 +33,7 @@ class WubiImeService : InputMethodService() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val languageRepositories = mutableMapOf<DictionaryKind, DictionaryRepository>()
     private val loadedDictionaries = mutableMapOf<DictionaryKind, Pair<Long, ParsedDictionary>>()
-    private var candidateView: CandidateStripView? = null
+    private var candidateView: KeyboardBarView? = null
     private var wubiLoaded = false
 
     /** Loads the 速成 data and, later, writes what is learned. One thread, so work stays in order. */
@@ -72,6 +73,17 @@ class WubiImeService : InputMethodService() {
         override fun update(state: StripState) { candidateView?.update(state) }
         override fun showFnHint(text: String?) { candidateView?.showFnHint(text) }
         override fun showXHint(visible: Boolean) { candidateView?.showXHint(visible) }
+        override fun updateToolbar(state: ToolbarState) { candidateView?.updateToolbar(state) }
+    }
+
+    /** Touches on the button row and the symbol panel. What they type is decided in [InputSession]. */
+    private val toolbarListener = object : KeyboardBarView.Listener {
+        override fun onShift() = session.onShiftTap(SystemClock.uptimeMillis())
+        override fun onPunctuation(text: String) = session.onToolbarText(text)
+        override fun onModeSwitch() = session.onToolbarModeSwitch()
+        override fun onSymbolsKey() = session.onSymbolPanelToggle()
+        override fun onPanelPage() = session.onSymbolPanelPage()
+        override fun onPanelKey(keyCode: Int) = session.onPanelKey(keyCode)
     }
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -116,11 +128,13 @@ class WubiImeService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
-        return CandidateStripView(this, inputPreferences.themeMode.isDark(resources.configuration)).also { view ->
+        return KeyboardBarView(this, inputPreferences.themeMode.isDark(resources.configuration)).also { view ->
             candidateView = view
             applyProfileStrings()
             configureInputMethodPicker()
             view.setCandidateListener(session::onPick)
+            view.setListener(toolbarListener)
+            view.updateToolbar(session.toolbar)
             session.render()
         }
     }

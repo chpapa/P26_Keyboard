@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mode_open_input_method_picker">%1$s，選擇輸入法</string>
+    <string name="toolbar_shift_off">Shift，已關閉</string>
+    <string name="toolbar_shift_once">Shift，下一個字母大寫</string>
+    <string name="toolbar_shift_lock">Shift，大寫鎖定</string>
+    <string name="toolbar_symbols_open">開啟符號面板</string>
+    <string name="toolbar_symbols_close">關閉符號面板</string>
+    <string name="toolbar_symbols_page">符號第 %1$d 頁，共 %2$d 頁，切換</string>
+    <string name="toolbar_space">空格</string>
     <string name="settings_banner">實體鍵盤 · 離線輸入</string>
     <string name="settings_version">版本 %1$s</string>
     <string name="profile_title">介面與輸入語言</string>

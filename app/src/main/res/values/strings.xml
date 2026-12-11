@@ -4,6 +4,13 @@
     <string name="ime_name" translatable="false">@string/app_name</string>
     <string name="ime_subtype_name" translatable="false">@string/app_name</string>
     <string name="mode_open_input_method_picker">%1$s，选择输入法</string>
+    <string name="toolbar_shift_off">Shift，已关闭</string>
+    <string name="toolbar_shift_once">Shift，下一个字母大写</string>
+    <string name="toolbar_shift_lock">Shift，大写锁定</string>
+    <string name="toolbar_symbols_open">打开符号面板</string>
+    <string name="toolbar_symbols_close">关闭符号面板</string>
+    <string name="toolbar_symbols_page">符号第 %1$d 页，共 %2$d 页，切换</string>
+    <string name="toolbar_space">空格</string>
     <string name="settings_banner">实体键盘 · 离线输入</string>
     <string name="settings_version">版本 %1$s</string>
     <string name="profile_title">界面与输入语言</string>

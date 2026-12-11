@@ -2,7 +2,6 @@ package com.passport.wubi86
 
 import android.content.Context
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -14,10 +13,13 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 
+/**
+ * The candidate row of [KeyboardBarView]: paging arrows, the Wubi buffer, candidates and hints.
+ * It is gone unless something is composing or there is a candidate or a hint to show.
+ */
 class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
-    private var palette = if (darkMode) Palette.DARK else Palette.LIGHT
-    private val modeView = textView(44, bold = true)
+    private var palette = if (darkMode) BarPalette.DARK else BarPalette.LIGHT
     private val previousButton = navButton("‹")
     private val content = LinearLayout(context).apply {
         orientation = HORIZONTAL
@@ -44,6 +46,7 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     private var xHint = false
     private var xHintText = ""
     private var numbered = false
+    private var composing = false
     private var onCandidate: (Int) -> Unit = {}
 
     val currentPageFirst: String? get() = pager.currentFirst
@@ -60,10 +63,9 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(48)
         applyPalette()
-        addView(modeView, LayoutParams(dp(44), LayoutParams.MATCH_PARENT))
-        addView(previousButton, LayoutParams(dp(40), LayoutParams.MATCH_PARENT))
+        addView(previousButton, LayoutParams(dp(ARROW_WIDTH_DP), LayoutParams.MATCH_PARENT))
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        addView(nextButton, LayoutParams(dp(40), LayoutParams.MATCH_PARENT))
+        addView(nextButton, LayoutParams(dp(ARROW_WIDTH_DP), LayoutParams.MATCH_PARENT))
         previousButton.setOnClickListener { if (pager.previous()) renderPage() }
         nextButton.setOnClickListener { if (pager.next()) renderPage() }
         scroll.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
@@ -76,7 +78,7 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     fun setCandidateListener(listener: (Int) -> Unit) { onCandidate = listener }
 
     fun setDarkMode(dark: Boolean) {
-        val newPalette = if (dark) Palette.DARK else Palette.LIGHT
+        val newPalette = if (dark) BarPalette.DARK else BarPalette.LIGHT
         if (newPalette == palette) return
         palette = newPalette
         applyPalette()
@@ -84,26 +86,17 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     }
 
     private fun applyPalette() {
-        background = GradientDrawable().apply {
-            setColor(palette.surface)
-            setStroke(dp(1), palette.border)
-        }
-        modeView.setTextColor(palette.label)
+        setBackgroundColor(palette.surface)
         previousButton.setTextColor(palette.text)
         nextButton.setTextColor(palette.text)
         bufferView.setTextColor(palette.accent)
     }
 
-    fun setInputMethodPicker(openPicker: (() -> Unit)?) {
-        modeView.setOnClickListener(openPicker?.let { action -> View.OnClickListener { action() } })
-        modeView.isClickable = openPicker != null
-        modeView.isFocusable = openPicker != null
-        updateModeDescription()
-    }
-
     fun update(state: StripState) {
-        modeView.text = state.modeLabel
-        updateModeDescription()
+        if (composing != state.composing) {
+            composing = state.composing
+            updateVisibility()
+        }
         if (buffer == state.buffer && candidates == state.candidates && numbered == state.numbered) return
         buffer = state.buffer
         bufferView.text = buffer
@@ -112,10 +105,9 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         paginateAndRender()
     }
 
-    private fun updateModeDescription() {
-        modeView.contentDescription = if (modeView.isClickable) {
-            context.getString(R.string.mode_open_input_method_picker, modeView.text)
-        } else null
+    private fun updateVisibility() {
+        val shown = composing || buffer.isNotEmpty() || candidates.isNotEmpty() || fnHint != null || xHint
+        visibility = if (shown) View.VISIBLE else View.GONE
     }
 
     fun showFnHint(text: String?) {
@@ -132,8 +124,13 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     }
 
     private fun paginateAndRender() {
-        val viewportWidth = scroll.width - scroll.paddingLeft - scroll.paddingRight
-        if (viewportWidth <= 0) return
+        // While the row is gone it has no width of its own yet: the bar's width, less the arrows, stands in.
+        val scrollWidth = if (scroll.width > 0) scroll.width else availableWidth() - 2 * dp(ARROW_WIDTH_DP)
+        val viewportWidth = scrollWidth - scroll.paddingLeft - scroll.paddingRight
+        if (viewportWidth <= 0) {
+            updateVisibility()
+            return
+        }
         val bufferWidth = if (buffer.isEmpty()) 0 else measureWrapContentWidth(bufferView)
         pager.repaginate(candidates, viewportWidth - bufferWidth) { candidate ->
             candidateWidthProbe.text = candidateLabel(candidate, if (numbered) 1 else null)
@@ -148,7 +145,10 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         return view.measuredWidth
     }
 
+    private fun availableWidth(): Int = if (width > 0) width else (parent as? View)?.width ?: 0
+
     private fun renderPage() {
+        updateVisibility()
         content.removeAllViews()
         val hintText = fnHint ?: xHintText.takeIf { xHint }
         if (hintText != null) {
@@ -204,13 +204,6 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         }
     }
 
-    private fun textView(widthDp: Int, bold: Boolean = false) = TextView(context).apply {
-        gravity = Gravity.CENTER
-        textSize = 15f
-        if (bold) setTypeface(typeface, Typeface.BOLD)
-        minimumWidth = dp(widthDp)
-    }
-
     private fun navButton(label: String) = Button(context).apply {
         text = label
         textSize = 22f
@@ -224,17 +217,7 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
 
     private fun dp(value: Int): Int = (value * density + 0.5f).toInt()
 
-    private enum class Palette(
-        val surface: Int,
-        val border: Int,
-        val text: Int,
-        val label: Int,
-        val hint: Int,
-        val accent: Int,
-    ) {
-        LIGHT(0xFFFAFAFA.toInt(), 0xFFCFD8DC.toInt(), 0xFF000000.toInt(),
-            0xFF263238.toInt(), 0xFF444444.toInt(), 0xFF1967D2.toInt()),
-        DARK(0xFF202327.toInt(), 0xFF454A52.toInt(), 0xFFF4F6F8.toInt(),
-            0xFFE1E5E9.toInt(), 0xFFBEC7D0.toInt(), 0xFF91C1FF.toInt()),
+    private companion object {
+        const val ARROW_WIDTH_DP = 40
     }
 }

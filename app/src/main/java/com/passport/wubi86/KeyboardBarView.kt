@@ -1,0 +1,367 @@
+package com.passport.wubi86
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.view.KeyEvent
+import android.view.View
+import android.widget.LinearLayout
+
+/**
+ * The whole input view, top to bottom: the candidate row (only while there is something to show),
+ * the symbol panel (only while open) and the button row (always). It draws what [InputSession]
+ * tells it and reports touches through [Listener]; it decides nothing about what a key types.
+ */
+class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(context) {
+    interface Listener {
+        fun onShift()
+        /** One of the punctuation keys of the button row. */
+        fun onPunctuation(text: String)
+        /** Long press on the comma key. */
+        fun onModeSwitch()
+        /** The @123 key, or the down arrow that replaces it while the panel is open. */
+        fun onSymbolsKey()
+        fun onPanelPage()
+        /** A panel key, named by the hardware key it mirrors; Space is [KeyEvent.KEYCODE_SPACE]. */
+        fun onPanelKey(keyCode: Int)
+    }
+
+    private val density = resources.displayMetrics.density
+    private var palette = if (darkMode) BarPalette.DARK else BarPalette.LIGHT
+    private var listener: Listener? = null
+    private var toolbar = ToolbarState()
+    private var modeLabel = ""
+    private var openPicker: (() -> Unit)? = null
+
+    private val strip = CandidateStripView(context, darkMode)
+    private val panel = LinearLayout(context).apply { orientation = VERTICAL }
+    private val buttonRow = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        isBaselineAligned = false
+    }
+
+    private val shiftKey = key(special = true) { listener?.onShift() }
+    private val modeKey = key(textSp = 16f, bold = true) { openPicker?.invoke() }
+    private val symbolsKey = key(special = true, textSp = 15f, bold = true) { listener?.onSymbolsKey() }
+    private val pageKey = key(special = true) { listener?.onPanelPage() }
+    private val panelKeys = HashMap<Int, BarKeyView>()
+    private val allKeys = ArrayList<BarKeyView>()
+
+    val currentPageFirst: String? get() = strip.currentPageFirst
+    fun indexOnPage(position: Int): Int? = strip.indexOnPage(position)
+    fun showNextPage() = strip.showNextPage()
+    fun setCandidateListener(listener: (Int) -> Unit) = strip.setCandidateListener(listener)
+    fun showFnHint(text: String?) = strip.showFnHint(text)
+    fun setXHintText(text: String) = strip.setXHintText(text)
+    fun showXHint(show: Boolean) = strip.showXHint(show)
+
+    init {
+        orientation = VERTICAL
+        addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, dp(CANDIDATE_ROW_DP)))
+        addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(buttonRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(BUTTON_ROW_DP)))
+        buildButtonRow()
+        buildPanel()
+        setPadding(0, dp(1), 0, dp(1))
+        applyPalette()
+        renderToolbar()
+    }
+
+    fun setListener(listener: Listener) { this.listener = listener }
+
+    fun setDarkMode(dark: Boolean) {
+        strip.setDarkMode(dark)
+        val next = if (dark) BarPalette.DARK else BarPalette.LIGHT
+        if (next == palette) return
+        palette = next
+        applyPalette()
+    }
+
+    /** [openPicker] is null when the system shows its own input method switcher. */
+    fun setInputMethodPicker(openPicker: (() -> Unit)?) {
+        this.openPicker = openPicker
+        modeKey.isClickable = openPicker != null
+        modeKey.isFocusable = openPicker != null
+        updateModeDescription()
+    }
+
+    fun update(state: StripState) {
+        if (modeLabel != state.modeLabel) {
+            modeLabel = state.modeLabel
+            modeKey.label = modeLabel
+            updateModeDescription()
+        }
+        strip.update(state)
+    }
+
+    fun updateToolbar(state: ToolbarState) {
+        if (state == toolbar) return
+        toolbar = state
+        renderToolbar()
+    }
+
+    private fun buildButtonRow() {
+        buttonRow.addView(shiftKey, weighted(WIDE_KEY_WEIGHT))
+        buttonRow.addView(modeKey, weighted(1f))
+        PUNCTUATION.forEach { text ->
+            val view = key(textSp = 22f) { listener?.onPunctuation(text) }
+            view.label = text
+            view.contentDescription = text
+            if (text == MODE_SWITCH_KEY) {
+                view.setOnLongClickListener {
+                    listener?.onModeSwitch()
+                    true
+                }
+            }
+            buttonRow.addView(view, weighted(1f))
+        }
+        buttonRow.addView(symbolsKey, weighted(WIDE_KEY_WEIGHT))
+    }
+
+    /** Row 1 is ten keys wide; rows 2 and 3 are nine wide and share the page toggle on their right. */
+    private fun buildPanel() {
+        val rows = SymbolPanelLayout.rows.map { cells ->
+            LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                isBaselineAligned = false
+                cells.forEach { cell ->
+                    val view = key(textSp = 22f) { listener?.onPanelKey(cell.keyCode) }
+                    if (cell.isSpace) {
+                        view.icon = BarKeyView.Icon.SPACE
+                        view.contentDescription = context.getString(R.string.toolbar_space)
+                    } else {
+                        view.corner = SymbolPanelLayout.keyLabel(cell.keyCode).toString()
+                        panelKeys[cell.keyCode] = view
+                    }
+                    addView(view, weighted(cell.columns.toFloat()))
+                }
+            }
+        }
+        val rowHeight = dp(PANEL_ROW_DP)
+        panel.addView(rows[0], LayoutParams(LayoutParams.MATCH_PARENT, rowHeight))
+        val lower = LinearLayout(context).apply {
+            orientation = VERTICAL
+            rows.drop(1).forEach { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, rowHeight)) }
+        }
+        panel.addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            isBaselineAligned = false
+            addView(lower, LayoutParams(0, LayoutParams.WRAP_CONTENT, (SymbolPanelLayout.COLUMNS - 1).toFloat()))
+            addView(pageKey, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun renderToolbar() {
+        shiftKey.icon = when (toolbar.shift) {
+            ShiftLatch.State.OFF -> BarKeyView.Icon.SHIFT_OFF
+            ShiftLatch.State.ONCE -> BarKeyView.Icon.SHIFT_ONCE
+            ShiftLatch.State.LOCK -> BarKeyView.Icon.SHIFT_LOCK
+        }
+        shiftKey.contentDescription = context.getString(
+            when (toolbar.shift) {
+                ShiftLatch.State.OFF -> R.string.toolbar_shift_off
+                ShiftLatch.State.ONCE -> R.string.toolbar_shift_once
+                ShiftLatch.State.LOCK -> R.string.toolbar_shift_lock
+            },
+        )
+        if (toolbar.panelOpen) {
+            symbolsKey.label = ""
+            symbolsKey.icon = BarKeyView.Icon.CHEVRON_DOWN
+            symbolsKey.contentDescription = context.getString(R.string.toolbar_symbols_close)
+        } else {
+            symbolsKey.icon = null
+            symbolsKey.label = SYMBOLS_LABEL
+            symbolsKey.contentDescription = context.getString(R.string.toolbar_symbols_open)
+        }
+        panel.visibility = if (toolbar.panelOpen) View.VISIBLE else View.GONE
+        val symbols = SymbolPanelLayout.symbols(toolbar.panelPage)
+        panelKeys.forEach { (keyCode, view) ->
+            val symbol = symbols[keyCode].orEmpty()
+            view.label = symbol
+            view.contentDescription = symbol
+        }
+        pageKey.icon = BarKeyView.Icon.PAGE_DOTS
+        pageKey.activeDot = toolbar.panelPage
+        pageKey.contentDescription = context.getString(
+            R.string.toolbar_symbols_page, toolbar.panelPage + 1, SymbolPanelLayout.PAGE_COUNT,
+        )
+    }
+
+    private fun updateModeDescription() {
+        modeKey.contentDescription = if (openPicker != null) {
+            context.getString(R.string.mode_open_input_method_picker, modeLabel)
+        } else modeLabel
+    }
+
+    private fun applyPalette() {
+        setBackgroundColor(palette.bar)
+        allKeys.forEach { it.palette = palette }
+    }
+
+    private fun key(
+        special: Boolean = false,
+        textSp: Float = 20f,
+        bold: Boolean = false,
+        onClick: () -> Unit,
+    ) = BarKeyView(context, palette, special, textSp, bold).also { view ->
+        view.setOnClickListener { onClick() }
+        allKeys += view
+    }
+
+    private fun weighted(weight: Float) = LayoutParams(0, LayoutParams.MATCH_PARENT, weight).apply {
+        setMargins(dp(1), dp(1), dp(1), dp(1))
+    }
+
+    private fun dp(value: Int): Int = (value * density + 0.5f).toInt()
+
+    private companion object {
+        const val CANDIDATE_ROW_DP = 48
+        const val BUTTON_ROW_DP = 46
+        const val PANEL_ROW_DP = 48
+        const val WIDE_KEY_WEIGHT = 2f
+        const val SYMBOLS_LABEL = "@123"
+        const val MODE_SWITCH_KEY = ","
+        val PUNCTUATION = listOf(",", "'", ":", "!", "?", ".")
+    }
+}
+
+/** One key of the button row or the symbol panel: a flat rectangle with a label or a drawn icon. */
+internal class BarKeyView(
+    context: Context,
+    palette: BarPalette,
+    private val special: Boolean,
+    textSp: Float,
+    bold: Boolean,
+) : View(context) {
+    enum class Icon { SHIFT_OFF, SHIFT_ONCE, SHIFT_LOCK, CHEVRON_DOWN, SPACE, PAGE_DOTS }
+
+    private val density = resources.displayMetrics.density
+    private val scaledDensity = density * resources.configuration.fontScale
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = textSp * scaledDensity
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+    private val cornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.RIGHT
+        textSize = 10f * scaledDensity
+    }
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 1.6f * density
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val path = Path()
+
+    var palette: BarPalette = palette
+        set(value) { field = value; invalidate() }
+    var label: String = ""
+        set(value) { if (field != value) { field = value; invalidate() } }
+    /** The hardware letter, drawn small in the top right corner. */
+    var corner: String = ""
+        set(value) { if (field != value) { field = value; invalidate() } }
+    var icon: Icon? = null
+        set(value) { if (field != value) { field = value; invalidate() } }
+    /** For [Icon.PAGE_DOTS]: which dot is the current page, from 0. */
+    var activeDot: Int = 0
+        set(value) { if (field != value) { field = value; invalidate() } }
+
+    init {
+        isClickable = true
+        isFocusable = true
+    }
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        canvas.drawColor(
+            when {
+                isPressed && isClickable -> palette.keyPressed
+                special -> palette.keySpecial
+                else -> palette.key
+            },
+        )
+        val centerX = width / 2f
+        val centerY = height / 2f
+        when (icon) {
+            Icon.SHIFT_OFF, Icon.SHIFT_ONCE, Icon.SHIFT_LOCK -> drawShift(canvas, centerX, centerY)
+            Icon.CHEVRON_DOWN -> drawChevron(canvas, centerX, centerY)
+            Icon.SPACE -> drawSpace(canvas, centerX, centerY)
+            Icon.PAGE_DOTS -> drawDots(canvas, centerX, centerY)
+            null -> if (label.isNotEmpty()) {
+                textPaint.color = palette.text
+                val baseline = centerY - (textPaint.descent() + textPaint.ascent()) / 2f
+                canvas.drawText(label, centerX, baseline, textPaint)
+            }
+        }
+        if (corner.isNotEmpty()) {
+            cornerPaint.color = palette.corner
+            canvas.drawText(corner, width - 4f * density, 4f * density - cornerPaint.ascent(), cornerPaint)
+        }
+    }
+
+    /** An upward arrow: outlined when off, filled when on, filled with a bar under it when locked. */
+    private fun drawShift(canvas: Canvas, centerX: Float, centerY: Float) {
+        val unit = density
+        val locked = icon == Icon.SHIFT_LOCK
+        val top = centerY - 10f * unit - if (locked) 2f * unit else 0f
+        path.rewind()
+        path.moveTo(centerX, top)
+        path.lineTo(centerX + 10f * unit, top + 10f * unit)
+        path.lineTo(centerX + 4.5f * unit, top + 10f * unit)
+        path.lineTo(centerX + 4.5f * unit, top + 18f * unit)
+        path.lineTo(centerX - 4.5f * unit, top + 18f * unit)
+        path.lineTo(centerX - 4.5f * unit, top + 10f * unit)
+        path.lineTo(centerX - 10f * unit, top + 10f * unit)
+        path.close()
+        val engaged = icon != Icon.SHIFT_OFF
+        iconPaint.color = if (engaged) palette.highlight else palette.text
+        iconPaint.style = if (engaged) Paint.Style.FILL_AND_STROKE else Paint.Style.STROKE
+        canvas.drawPath(path, iconPaint)
+        if (locked) {
+            iconPaint.style = Paint.Style.FILL
+            canvas.drawRect(
+                centerX - 6f * unit, top + 21f * unit, centerX + 6f * unit, top + 23.5f * unit, iconPaint,
+            )
+        }
+    }
+
+    private fun drawChevron(canvas: Canvas, centerX: Float, centerY: Float) {
+        val unit = density
+        path.rewind()
+        path.moveTo(centerX - 9f * unit, centerY - 4f * unit)
+        path.lineTo(centerX, centerY + 5f * unit)
+        path.lineTo(centerX + 9f * unit, centerY - 4f * unit)
+        iconPaint.color = palette.text
+        iconPaint.style = Paint.Style.STROKE
+        canvas.drawPath(path, iconPaint)
+    }
+
+    private fun drawSpace(canvas: Canvas, centerX: Float, centerY: Float) {
+        val unit = density
+        val half = minOf(width / 2f - 10f * unit, 26f * unit)
+        path.rewind()
+        path.moveTo(centerX - half, centerY + 1f * unit)
+        path.lineTo(centerX - half, centerY + 7f * unit)
+        path.lineTo(centerX + half, centerY + 7f * unit)
+        path.lineTo(centerX + half, centerY + 1f * unit)
+        iconPaint.color = palette.text
+        iconPaint.style = Paint.Style.STROKE
+        canvas.drawPath(path, iconPaint)
+    }
+
+    private fun drawDots(canvas: Canvas, centerX: Float, centerY: Float) {
+        val unit = density
+        iconPaint.style = Paint.Style.FILL
+        for (dot in 0 until SymbolPanelLayout.PAGE_COUNT) {
+            iconPaint.color = if (dot == activeDot) palette.highlight else palette.dotInactive
+            val offset = (dot - (SymbolPanelLayout.PAGE_COUNT - 1) / 2f) * 12f * unit
+            canvas.drawCircle(centerX + offset, centerY, 3.5f * unit, iconPaint)
+        }
+    }
+}

@@ -163,6 +163,16 @@ internal class QuickBehavior(
         commitDirect(text, punctuation = default)
     }
 
+    /**
+     * A key of the button row or the symbol panel: the letters are committed as typed, then
+     * [text] exactly as it is, never full-width and with no space added.
+     */
+    fun literal(text: String) {
+        commitPending()
+        editor.commit(text)
+        cursor.replaced(removed = 0, steps = listOf(text.length))
+    }
+
     /** Before Z+Space and Z+Enter: the letters stay as typed. */
     fun commitPending() {
         undo = null

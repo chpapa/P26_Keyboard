@@ -228,6 +228,11 @@ class FakeStrip : SessionView {
 
     override fun showFnHint(text: String?) { fnHint = text }
     override fun showXHint(visible: Boolean) { xHint = visible }
+
+    var toolbar = ToolbarState()
+        private set
+
+    override fun updateToolbar(state: ToolbarState) { toolbar = state }
 }
 
 /** Builds a session over fakes and types on it. Time moves forward by itself. */
@@ -340,6 +345,14 @@ class SessionHarness(
     }
 
     fun pick(index: Int) = reportingSelection { session.onPick(index) }
+
+    // ---- touches on the button row and the symbol panel ----
+
+    fun shiftTap() = session.onShiftTap(now)
+    fun punctuation(text: String) = reportingSelection { session.onToolbarText(text) }
+    fun symbolsKey() = reportingSelection { session.onSymbolPanelToggle() }
+    fun panelPage() = session.onSymbolPanelPage()
+    fun panelTouch(keyCode: Int) = reportingSelection { session.onPanelKey(keyCode) }
 
     /** Moves the cursor as a touch would, and reports it. */
     fun moveCursor(position: Int) = reportingSelection { editor.select(position, position) }

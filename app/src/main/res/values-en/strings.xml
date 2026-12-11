@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="toolbar_shift_off">Shift, off</string>
+    <string name="toolbar_shift_once">Shift, next letter capital</string>
+    <string name="toolbar_shift_lock">Shift, caps lock</string>
+    <string name="toolbar_symbols_open">Open symbols</string>
+    <string name="toolbar_symbols_close">Close symbols</string>
+    <string name="toolbar_symbols_page">Symbols page %1$d of %2$d, switch page</string>
+    <string name="toolbar_space">Space</string>
     <string name="settings_banner">Physical keyboard · Offline input</string>
     <string name="settings_version">Version %1$s</string>
     <string name="profile_title">Interface and input language</string>

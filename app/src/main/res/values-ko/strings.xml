@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="toolbar_shift_off">Shift, 꺼짐</string>
+    <string name="toolbar_shift_once">Shift, 다음 글자 대문자</string>
+    <string name="toolbar_shift_lock">Shift, 대문자 고정</string>
+    <string name="toolbar_symbols_open">기호 패널 열기</string>
+    <string name="toolbar_symbols_close">기호 패널 닫기</string>
+    <string name="toolbar_symbols_page">기호 %1$d/%2$d 페이지, 전환</string>
+    <string name="toolbar_space">스페이스</string>
     <string name="settings_banner">물리 키보드 · 오프라인 입력</string>
     <string name="settings_version">버전 %1$s</string>
     <string name="profile_title">화면 및 입력 언어</string>
