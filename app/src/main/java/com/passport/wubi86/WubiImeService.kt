@@ -1,7 +1,6 @@
 package com.passport.wubi86
 
 import android.content.SharedPreferences
-import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -180,7 +179,6 @@ class WubiImeService : InputMethodService() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         syncDictionaryIfChanged()
-        logDebugKey(event)
         val logical = KeyMapper.logicalKey(event)
         val freshSpacePress = logical == KeyEvent.KEYCODE_SPACE && event.repeatCount == 0 && !event.isCanceled
         if (!freshSpacePress) lastManualSpace = null
@@ -209,7 +207,6 @@ class WubiImeService : InputMethodService() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        logDebugKey(event)
         val logical = KeyMapper.logicalKey(event)
         val result = keyInterpreter.onKeyUp(logical, event.eventTime, event.isCanceled)
         val previousSpace = lastManualSpace
@@ -368,10 +365,6 @@ class WubiImeService : InputMethodService() {
             engine.reloadCandidates()
             render()
         }
-    }
-
-    private fun logDebugKey(event: KeyEvent) {
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) KeyMapper.log(event)
     }
 
     override fun onDestroy() {
