@@ -2,7 +2,7 @@
 
 [简体中文](../README.md) · [English](README.en.md) · [日本語](README.ja.md) · **한국어** · [繁體中文（香港）](README.zh-HK.md)
 
-**Zinwa P26 물리 키보드**용 오프라인 Android 입력기입니다. 후보는 화면 아래 한 줄에 표시됩니다.
+**Zinwa P26 물리 키보드**용 오프라인 Android 입력기입니다. 화면 아래에는 버튼 줄(Shift, 모드 표시, 문장 부호, `@123` 기호 패널)이 있고, 입력하는 동안에만 그 위에 후보 줄이 표시됩니다.
 
 [APK 다운로드](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [변경 기록](../CHANGELOG.md)
 

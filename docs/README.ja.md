@@ -2,7 +2,7 @@
 
 [简体中文](../README.md) · [English](README.en.md) · **日本語** · [한국어](README.ko.md) · [繁體中文（香港）](README.zh-HK.md)
 
-**Zinwa P26 の物理キーボード**向けの、オフラインで使える Android 入力方法です。候補は画面下部の一行に表示します。
+**Zinwa P26 の物理キーボード**向けの、オフラインで使える Android 入力方法です。画面下部にはボタンの行（Shift、モード表示、句読点、`@123` 記号パネル）があり、入力中だけその上に候補の行を表示します。
 
 [APK をダウンロード](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [変更履歴](../CHANGELOG.md)
 

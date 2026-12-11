@@ -2,7 +2,7 @@
 
 [简体中文](../README.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文（香港）](README.zh-HK.md)
 
-An offline Android input method for the **Zinwa P26 physical keyboard**. A single candidate row at the bottom leaves the rest of the display for the app you are typing in.
+An offline Android input method for the **Zinwa P26 physical keyboard**. A single row of buttons sits at the bottom, with a candidate row above it only while you type, which leaves the rest of the display for the app you are typing in.
 
 [Download APK](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [Changelog](../CHANGELOG.md)
 
@@ -27,6 +27,17 @@ Use the globe button in Settings to change the interface and input profile. In t
 | `Z + Enter` | Insert a newline |
 | With an empty composition, hold `X` before `A / C / V` | Select all, copy, or paste |
 | With an empty composition, hold `X` before `J / L / K / I` | Move the cursor left, right, down, or up |
+
+## On-screen button row
+
+| Key | Use |
+| --- | --- |
+| Shift | One tap makes the next letter an English capital. A double tap locks capitals until the next tap |
+| 五 / 速 / EN | The current input mode. Tap to open the system input method picker |
+| `, ' : ! ? .` | Types the plain ASCII character. Long-press `,` to switch between the language and English |
+| `@123` | Opens the symbol panel (two pages; the dots on the right switch page). While it is open, each physical letter key types the symbol shown on its key, and Space, Enter and Backspace work as usual. Tap `⌄` to close it |
+
+The candidate row appears only while letters are composing or there are candidates or a hint to show.
 
 The Wubi candidate row fits words by their rendered width and shows hints for the next letter. English has about **30,000 offline words** and separate switches for next-word predictions, autocorrection on Space, spacing after a candidate, sentence capitalization, and double-space punctuation. Settings include light and dark themes and text and password test fields.
 

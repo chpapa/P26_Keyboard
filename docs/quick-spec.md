@@ -1,14 +1,14 @@
 # Hong Kong 速成 (Quick) + English profile — behaviour spec
 
-Spec version: **1.2.0** (app version 2.1). 1.2.0: letters show on key-down and turn capital while held.
+Spec version: **1.3.0** (app version 2.1). 1.3.0: the on-screen button row, Shift and the symbol panel (section 8). 1.2.0: letters show on key-down and turn capital while held.
 This spec covers the 繁體中文（香港）profile only. Wubi, English, Japanese and Korean keep the rules in `PassportWubi86_Codex_Handoff.md`. The design record is `docs/research/05-implementation-plan.md`.
 
 ## 1. Model
 
-- Letters compose **inline in the text field** as typed, with their case. The candidate row shows candidates only, numbered 1–9 per page.
+- Letters compose **inline in the text field** as typed, with their case. The candidate row shows candidates only, numbered 1–9 per page. It is shown only while letters are composing or there is a candidate or a hint to show.
 - **Chinese is committed only by picking a candidate.** Space and Enter never convert.
 - Candidates mix readings of the whole run with readings of its first part. Picking one that covers only the first part commits it and keeps the remaining letters composing.
-- The hardware keys are A–Z, Space, Enter and Backspace. Everything else is touch.
+- The hardware keys are A–Z, Space, Enter and Backspace. Everything else is touch: the button row and the symbol panel of section 8.
 
 ## 2. Keys
 
@@ -98,3 +98,37 @@ If the user picked a text for exactly the same letters before, that text comes f
 ## 7. Data
 
 `quick.bin` is compiled at build time by `:dictgen` from the text files in `data/quick/`. Sources and licences are in `data/quick/NOTICE.md`, shipped as `assets/QuickData-NOTICE.txt`.
+
+## 8. Button row, Shift and symbol panel
+
+These rules apply in every profile. The view, top to bottom: the candidate row (only while there is something to show), the symbol panel (only while open) and the button row (always): Shift, the mode label, `, ' : ! ? .` and `@123`.
+
+| Touch | Rule |
+|---|---|
+| Mode label (五 / 速 / EN) | Opens the system input method picker, when the system asks the keyboard to show its own switcher |
+| `, ' : ! ? .` | Commits what is composing as a Z-layer symbol does (`raw` as typed in 速成; the first candidate of the visible page in Wubi; the reading in Japanese and Korean), then the character. Always the plain ASCII character: never full-width, and no auto-space |
+| Long press on `,` | The same as Z + Space |
+| Shift | One tap: the next letter is a capital, then Shift is off. A second tap within 300 ms: capitals are locked until Shift is tapped again |
+| `@123` | Commits what is composing as above, then opens the symbol panel on page 1. While the panel is open the key shows a down arrow and closes the panel; it does not hide the keyboard |
+| Page toggle | Switches between the two pages of the panel |
+| A panel key | Types its symbol. The panel's Space key is the same as the hardware Space |
+
+- **Shift.** A shifted letter is treated exactly as a letter made capital by a long press: in 速成 it composes as a capital and can only be read as English; in Wubi it commits what is composing and types the capital; in English it types the capital. With previews on, the letter is shown as a capital on key-down. A one-shot Shift is used up by one letter, including Z and X, and dropped when the field is left; a lock stays. Z-layer symbols and panel symbols neither change with Shift nor use it up.
+- **Panel and hardware keys.** While the panel is open, a hardware letter types the symbol shown on its key on the current page, exactly as touching it would. The Z layer, the X layer and long press do not apply: Z is `*` (page 1) or `¥` (page 2). Auto-repeat types nothing more. Key-down and key-up are both consumed. Space, Enter and Backspace keep their meaning. A letter key already down when the panel opens is settled first: in 速成 the letter it shows is committed with `raw`; elsewhere a letter that only appears on release is dropped.
+- The panel stays open until its key is tapped again. It closes, back on page 1, when input in the field finishes or the keyboard view is hidden.
+- **Undo.** A punctuation key or a panel symbol is an action: Backspace after it no longer undoes a pick.
+- Panel symbols are typed as shown: never full-width and no auto-space.
+
+Page 1:
+
+| Q `0` | W `1` | E `2` | R `3` | T `(` | Y `)` | U `_` | I `-` | O `+` | P `=` |
+|---|---|---|---|---|---|---|---|---|---|
+| A `#` | S `4` | D `5` | F `6` | G `/` | H `:` | J `;` | K `'` | L `"` | page |
+| Z `*` | X `7` | C `8` | V `9` | Space | B `@` | N `&` | M `$` | | page |
+
+Page 2:
+
+| Q `~` | W `` ` `` | E `[` | R `]` | T `{` | Y `}` | U `<` | I `>` | O `^` | P `%` |
+|---|---|---|---|---|---|---|---|---|---|
+| A `_` | S `÷` | D `±` | F `•` | G `\` | H `\|` | J `¤` | K `«` | L `»` | page |
+| Z `¥` | X `€` | C `£` | V `$` | Space | B `¡` | N `¿` | M `.` | | page |
