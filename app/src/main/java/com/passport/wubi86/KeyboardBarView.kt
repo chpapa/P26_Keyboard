@@ -122,37 +122,39 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         buttonRow.addView(symbolsKey, weighted(WIDE_KEY_WEIGHT))
     }
 
-    /** Row 1 is ten keys wide; rows 2 and 3 are nine wide and share the page toggle on their right. */
+    /**
+     * Row 1 is ten keys wide; rows 2 and 3 are nine wide and share the page toggle in column 10.
+     * All keys sit on one fixed grid so the columns line up from row to row.
+     */
     private fun buildPanel() {
-        val rows = SymbolPanelLayout.rows.map { cells ->
-            LinearLayout(context).apply {
-                orientation = HORIZONTAL
-                isBaselineAligned = false
-                cells.forEach { cell ->
-                    val view = key(textSp = 22f) { listener?.onPanelKey(cell.keyCode) }
-                    if (cell.isSpace) {
-                        view.icon = BarKeyView.Icon.SPACE
-                        view.contentDescription = context.getString(R.string.toolbar_space)
-                    } else {
-                        view.corner = SymbolPanelLayout.keyLabel(cell.keyCode).toString()
-                        panelKeys[cell.keyCode] = view
-                    }
-                    addView(view, weighted(cell.columns.toFloat()))
+        val rows = SymbolPanelLayout.rows
+        val grid = PanelGridLayout(
+            context,
+            columns = SymbolPanelLayout.COLUMNS,
+            rows = rows.size,
+            rowHeight = dp(PANEL_ROW_DP),
+            gap = dp(1),
+        )
+        rows.forEachIndexed { rowIndex, cells ->
+            var column = 0
+            cells.forEach { cell ->
+                val view = key(textSp = 22f) { listener?.onPanelKey(cell.keyCode) }
+                if (cell.isSpace) {
+                    view.icon = BarKeyView.Icon.SPACE
+                    view.contentDescription = context.getString(R.string.toolbar_space)
+                } else {
+                    view.corner = SymbolPanelLayout.keyLabel(cell.keyCode).toString()
+                    panelKeys[cell.keyCode] = view
                 }
+                grid.addCell(view, PanelGridLayout.Cell(rowIndex, column, columnSpan = cell.columns))
+                column += cell.columns
             }
         }
-        val rowHeight = dp(PANEL_ROW_DP)
-        panel.addView(rows[0], LayoutParams(LayoutParams.MATCH_PARENT, rowHeight))
-        val lower = LinearLayout(context).apply {
-            orientation = VERTICAL
-            rows.drop(1).forEach { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, rowHeight)) }
-        }
-        panel.addView(LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            isBaselineAligned = false
-            addView(lower, LayoutParams(0, LayoutParams.WRAP_CONTENT, (SymbolPanelLayout.COLUMNS - 1).toFloat()))
-            addView(pageKey, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        grid.addCell(
+            pageKey,
+            PanelGridLayout.Cell(row = 1, column = SymbolPanelLayout.COLUMNS - 1, rowSpan = rows.size - 1),
+        )
+        panel.addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
     private fun renderToolbar() {
