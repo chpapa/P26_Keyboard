@@ -35,6 +35,9 @@ class InputSession(
     private val quickActive: Boolean get() = engine.mode == WubiEngine.Mode.QUICK
     private val compositionEmpty: Boolean get() = if (quickActive) !quick.composing else engine.buffer.isEmpty()
 
+    /** True while letters are composing inline in the 速成 profile. */
+    val quickComposing: Boolean get() = quick.composing
+
     var hasTextInput: Boolean = false
         private set
 

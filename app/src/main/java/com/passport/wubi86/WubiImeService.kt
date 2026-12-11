@@ -10,6 +10,7 @@ import android.os.Looper
 import android.text.InputType
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
@@ -131,6 +132,10 @@ class WubiImeService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        traced("onStartInput restarting=$restarting") { startInput(attribute) }
+    }
+
+    private fun startInput(attribute: EditorInfo?) {
         session.onStartInput(
             hasTextInput = attribute != null &&
                 attribute.inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_NULL,
@@ -171,7 +176,7 @@ class WubiImeService : InputMethodService() {
     }
 
     override fun onFinishInput() {
-        session.onFinishInput()
+        traced("onFinishInput") { session.onFinishInput() }
         saveLearning()
         super.onFinishInput()
     }
@@ -186,16 +191,61 @@ class WubiImeService : InputMethodService() {
         candidatesStart: Int, candidatesEnd: Int,
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        session.onSelectionChanged(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        traced("onUpdateSelection $oldSelStart,$oldSelEnd -> $newSelStart,$newSelEnd composing $candidatesStart,$candidatesEnd") {
+            session.onSelectionChanged(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         syncDictionaryIfChanged()
-        return session.onKeyDown(keyInput(keyCode, event)) || super.onKeyDown(keyCode, event)
+        val consumed = traced({ "down ${describe(event)} consumed=$it" }) { session.onKeyDown(keyInput(keyCode, event)) }
+        return consumed || super.onKeyDown(keyCode, event)
     }
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        session.onKeyUp(keyInput(keyCode, event)) || super.onKeyUp(keyCode, event)
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        val consumed = traced({ "up ${describe(event)} consumed=$it" }) { session.onKeyUp(keyInput(keyCode, event)) }
+        return consumed || super.onKeyUp(keyCode, event)
+    }
+
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (BuildConfig.DEBUG) Log.d(KEY_TAG, "generic motion ${describe(event)}")
+        return super.onGenericMotionEvent(event)
+    }
+
+    override fun onTrackballEvent(event: MotionEvent): Boolean {
+        if (BuildConfig.DEBUG) Log.d(KEY_TAG, "trackball ${describe(event)}")
+        return super.onTrackballEvent(event)
+    }
+
+    // ---- debug trace for device checks: key codes, sources and positions only, never text ----
+
+    private fun <T> traced(label: String, block: () -> T): T = traced({ label }, block)
+
+    /** Debug builds: logs the event and whether it ended a 速成 composition. */
+    private inline fun <T> traced(label: (T) -> String, block: () -> T): T {
+        if (!BuildConfig.DEBUG) return block()
+        val before = session.quickComposing
+        val result = block()
+        val ended = if (before && !session.quickComposing) "  ** ended the composition **" else ""
+        Log.d(KEY_TAG, label(result) + ended)
+        return result
+    }
+
+    private fun describe(event: KeyEvent): String {
+        // Letters are not named, so the log never shows what was typed.
+        val name = if (event.keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) "LETTER"
+        else KeyEvent.keyCodeToString(event.keyCode)
+        return "$name scan=${event.scanCode} source=0x${Integer.toHexString(event.source)} " +
+            "device=${event.deviceId}(${event.device?.name}) flags=0x${Integer.toHexString(event.flags)} " +
+            "repeat=${event.repeatCount}"
+    }
+
+    private fun describe(event: MotionEvent): String =
+        "action=${MotionEvent.actionToString(event.action)} source=0x${Integer.toHexString(event.source)} " +
+            "device=${event.deviceId}(${event.device?.name}) " +
+            "vscroll=${event.getAxisValue(MotionEvent.AXIS_VSCROLL) != 0f} " +
+            "hscroll=${event.getAxisValue(MotionEvent.AXIS_HSCROLL) != 0f} " +
+            "moved=${event.getAxisValue(MotionEvent.AXIS_X) != 0f || event.getAxisValue(MotionEvent.AXIS_Y) != 0f}"
 
     private fun keyInput(keyCode: Int, event: KeyEvent) = KeyInput(
         keyCode = KeyMapper.logicalKey(event),
@@ -332,5 +382,6 @@ class WubiImeService : InputMethodService() {
     private companion object {
         const val DAY_MS = 86_400_000L
         const val SAVE_DELAY_MS = 3_000L
+        const val KEY_TAG = "PassportKey"
     }
 }
