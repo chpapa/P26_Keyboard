@@ -146,6 +146,8 @@ class WubiImeService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        // A restart is the same text box; anything else is a new one, where the row starts hidden.
+        if (!restarting) candidateView?.resetCandidateRow()
         traced("onStartInput restarting=$restarting") { startInput(attribute) }
     }
 

@@ -9,7 +9,7 @@
 - In the 速成 profile a letter appears as soon as its key goes down and turns into a capital in place once held for the long-press time, instead of appearing on release. Z and X still appear on release; other profiles are unchanged.
 - Sentence auto-capitalise now also treats `。！？` as the end of a sentence.
 - Add a "Keyboard swipe" setting for slides on the P26's touch-sensitive keyboard, which arrive as arrow keys. The default, Reduced, ignores them while typing and ignores a graze; "As the device does" keeps the old behaviour and "Off" ignores them always. This applies in every profile.
-- Replace the single strip with a Passport-style bar: an always-visible button row (Shift, mode label, `, ' : ! ? .`, `@123`) and a candidate row above it that is shown only while something is composing or there are candidates or a hint. Tapping the mode label still opens the input method picker; a long press on `,` switches mode like Z + Space.
+- Replace the single strip with a Passport-style bar: an always-visible button row (Shift, mode label, `, ' : ! ? .`, `@123`) and a candidate row above it that appears once something is composing or there are candidates or a hint, and stays until another text box gets the input. Tapping the mode label still opens the input method picker; a long press on `,` switches mode like Z + Space.
 - Add an on-screen Shift: one tap makes the next letter an English capital, a double tap locks capitals. It applies in every profile.
 - The punctuation keys always type plain ASCII, after committing what is composing.
 - Add a two-page symbol panel behind `@123`. While it is open, each hardware letter key types the symbol shown on its key; Space, Enter and Backspace work as usual. The down arrow closes it.

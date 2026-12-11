@@ -15,7 +15,8 @@ import android.widget.TextView
 
 /**
  * The candidate row of [KeyboardBarView]: paging arrows, the Wubi buffer, candidates and hints.
- * It is gone unless something is composing or there is a candidate or a hint to show.
+ * It is gone until something is composing or there is a candidate or a hint to show. Once shown it
+ * stays, so that it does not flicker between words, until [resetForNewField] for another text box.
  */
 class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
@@ -47,6 +48,8 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     private var xHintText = ""
     private var numbered = false
     private var composing = false
+    /** The row has been shown in the current text box and stays until [resetForNewField]. */
+    private var stickyShown = false
     private var onCandidate: (Int) -> Unit = {}
 
     val currentPageFirst: String? get() = pager.currentFirst
@@ -106,8 +109,16 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     }
 
     private fun updateVisibility() {
-        val shown = composing || buffer.isNotEmpty() || candidates.isNotEmpty() || fnHint != null || xHint
-        visibility = if (shown) View.VISIBLE else View.GONE
+        if (composing || buffer.isNotEmpty() || candidates.isNotEmpty() || fnHint != null || xHint) {
+            stickyShown = true
+        }
+        visibility = if (stickyShown) View.VISIBLE else View.GONE
+    }
+
+    /** Another text box got the input: hide the row again until there is something to show. */
+    fun resetForNewField() {
+        stickyShown = false
+        updateVisibility()
     }
 
     fun showFnHint(text: String?) {

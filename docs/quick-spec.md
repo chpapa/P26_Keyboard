@@ -5,7 +5,7 @@ This spec covers the 繁體中文（香港）profile only. Wubi, English, Japane
 
 ## 1. Model
 
-- Letters compose **inline in the text field** as typed, with their case. The candidate row shows candidates only, numbered 1–9 per page. It is shown only while letters are composing or there is a candidate or a hint to show.
+- Letters compose **inline in the text field** as typed, with their case. The candidate row shows candidates only, numbered 1–9 per page. It appears when letters start composing or there is a candidate or a hint to show, and then stays until another text box gets the input.
 - **Chinese is committed only by picking a candidate.** Space and Enter never convert.
 - Candidates mix readings of the whole run with readings of its first part. Picking one that covers only the first part commits it and keeps the remaining letters composing.
 - The hardware keys are A–Z, Space, Enter and Backspace. Everything else is touch: the button row and the symbol panel of section 8.
@@ -101,7 +101,7 @@ If the user picked a text for exactly the same letters before, that text comes f
 
 ## 8. Button row, Shift and symbol panel
 
-These rules apply in every profile. The view, top to bottom: the candidate row (only while there is something to show), the symbol panel (only while open) and the button row (always): Shift, the mode label, `, ' : ! ? .` and `@123`.
+These rules apply in every profile. The view, top to bottom: the candidate row (from the first time there is something to show until another text box gets the input), the symbol panel (only while open) and the button row (always): Shift, the mode label, `, ' : ! ? .` and `@123`.
 
 | Touch | Rule |
 |---|---|

@@ -58,6 +58,7 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
     fun showFnHint(text: String?) = strip.showFnHint(text)
     fun setXHintText(text: String) = strip.setXHintText(text)
     fun showXHint(show: Boolean) = strip.showXHint(show)
+    fun resetCandidateRow() = strip.resetForNewField()
 
     init {
         orientation = VERTICAL
