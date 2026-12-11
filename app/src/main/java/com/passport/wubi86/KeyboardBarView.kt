@@ -42,12 +42,14 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         isBaselineAligned = false
     }
 
+    // Declared before the keys below: key() adds to allKeys during construction.
+    private val panelKeys = HashMap<Int, BarKeyView>()
+    private val allKeys = ArrayList<BarKeyView>()
+
     private val shiftKey = key(special = true) { listener?.onShift() }
     private val modeKey = key(textSp = 16f, bold = true) { openPicker?.invoke() }
     private val symbolsKey = key(special = true, textSp = 15f, bold = true) { listener?.onSymbolsKey() }
     private val pageKey = key(special = true) { listener?.onPanelPage() }
-    private val panelKeys = HashMap<Int, BarKeyView>()
-    private val allKeys = ArrayList<BarKeyView>()
 
     val currentPageFirst: String? get() = strip.currentPageFirst
     fun indexOnPage(position: Int): Int? = strip.indexOnPage(position)
