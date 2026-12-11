@@ -62,9 +62,9 @@ class SurfaceGestureGate {
     }
 
     companion object {
-        const val QUIET_MS = 400L
+        const val QUIET_MS = 250L
         const val RUN_GAP_MS = 250L
-        const val SKIPPED_PER_RUN = 2
+        const val SKIPPED_PER_RUN = 1
         private const val NEVER = Long.MIN_VALUE
     }
 }

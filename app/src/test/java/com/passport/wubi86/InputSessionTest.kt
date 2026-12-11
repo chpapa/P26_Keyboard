@@ -657,10 +657,11 @@ class InputSessionTest {
     fun reducedSwipeIgnoresAGrazeButLetsADeliberateSlideThrough() {
         val h = english()
         h.advance(2_000)
-        // The first two arrows of a slide are dropped; the rest move the cursor.
+        // The first arrow of a slide is dropped; the rest move the cursor.
+        val skipped = SurfaceGestureGate.SKIPPED_PER_RUN
         assertEquals(
-            listOf(true, true, false, false),
-            (1..4).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } },
+            List(skipped) { true } + List(3) { false },
+            (1..skipped + 3).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } },
         )
         // After a pause a new slide starts over.
         h.advance(1_000)
@@ -677,7 +678,10 @@ class InputSessionTest {
         h.advance(100)
         assertEquals(List(5) { true }, (1..5).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } })
         h.advance(SurfaceGestureGate.QUIET_MS)
-        assertEquals(listOf(true, true, false), (1..3).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } })
+        assertEquals(
+            List(SurfaceGestureGate.SKIPPED_PER_RUN) { true } + false,
+            (0..SurfaceGestureGate.SKIPPED_PER_RUN).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } },
+        )
     }
 
     @Test
