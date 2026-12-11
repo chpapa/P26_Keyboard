@@ -22,6 +22,16 @@ class EditorBridgeTest {
     }
 
     @Test
+    fun enterPerformsTheFieldActionUnlessTheFieldOptsOut() {
+        assertEquals(EditorInfo.IME_ACTION_SEARCH, enterAction(EditorInfo.IME_ACTION_SEARCH))
+        assertEquals(null, enterAction(EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_ENTER_ACTION))
+        assertEquals(null, enterAction(EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_ENTER_ACTION))
+        assertEquals(null, enterAction(EditorInfo.IME_ACTION_NONE))
+        assertEquals(null, enterAction(EditorInfo.IME_ACTION_UNSPECIFIED))
+        assertEquals(null, enterAction(null))
+    }
+
+    @Test
     fun ordinaryTextFieldSupportsBothFeatures() {
         info.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
 

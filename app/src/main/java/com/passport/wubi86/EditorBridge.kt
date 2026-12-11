@@ -83,11 +83,8 @@ class EditorBridge(
     override fun literalNewline(): Boolean = commit("\n")
 
     override fun normalEnter(): Boolean {
-        val info = editorInfo()
-        val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
-        if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
-            if (connection()?.performEditorAction(action) == true) return true
-        }
+        val action = enterAction(editorInfo()?.imeOptions)
+        if (action != null && connection()?.performEditorAction(action) == true) return true
         return sendKey(KeyEvent.KEYCODE_ENTER)
     }
 
@@ -185,4 +182,15 @@ class EditorBridge(
             }
         }
     }
+}
+
+/**
+ * The editor action Enter should perform, or null when Enter should reach the app as a key.
+ * A multi-line box reports an action (usually Done) together with IME_FLAG_NO_ENTER_ACTION;
+ * performing it there would close the keyboard instead of breaking the line or sending.
+ */
+internal fun enterAction(imeOptions: Int?): Int? {
+    if (imeOptions == null || imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return null
+    return (imeOptions and EditorInfo.IME_MASK_ACTION)
+        .takeUnless { it == EditorInfo.IME_ACTION_NONE || it == EditorInfo.IME_ACTION_UNSPECIFIED }
 }

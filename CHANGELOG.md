@@ -13,6 +13,7 @@
 - Add an on-screen Shift: one tap makes the next letter an English capital, a double tap locks capitals. It applies in every profile.
 - The punctuation keys always type plain ASCII, after committing what is composing.
 - Add a two-page symbol panel behind `@123`. While it is open, each hardware letter key types the symbol shown on its key; Space, Enter and Backspace work as usual. The down arrow closes it.
+- Fix Enter closing the keyboard in multi-line message boxes such as Telegram and WhatsApp. Enter now reaches those boxes as a key, so the app breaks the line or sends as it is set to.
 - Load the Wubi dictionary only when a profile uses it.
 - Other profiles are unchanged. The key rules moved from the service into a tested `InputSession`.
 - Bump the P26 build to 2.1 (version code 19).
