@@ -2,6 +2,7 @@ package com.passport.wubi86
 
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.graphics.Paint
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
@@ -12,7 +13,12 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import com.passport.quickcore.Candidate
 import com.passport.quickcore.CompositionEngine
+import com.passport.quickcore.LookupEngine
+import com.passport.quickcore.QuickVariant
+import com.passport.quickcore.StaticModel
+import java.util.concurrent.Executors
 
 /** Android lifecycle, the view and dictionary loading. Key semantics live in [InputSession]. */
 class WubiImeService : InputMethodService() {
@@ -23,11 +29,23 @@ class WubiImeService : InputMethodService() {
     private val languageRepositories = mutableMapOf<DictionaryKind, DictionaryRepository>()
     private val loadedDictionaries = mutableMapOf<DictionaryKind, Pair<Long, ParsedDictionary>>()
     private var candidateView: CandidateStripView? = null
+    private var wubiLoaded = false
+
+    /** Loads the 速成 data and, later, writes what is learned. One thread, so work stays in order. */
+    private val background = Executors.newSingleThreadExecutor()
+    private var quickModel: StaticModel? = null
+    private var quickModelRequested = false
+    private var quickEngine: CompositionEngine? = null
+    private val glyphPaint = Paint()
+    private val glyphKnown = HashMap<Int, Boolean>()
     private var dictionaryVersion: Long = 0L
     private var customSwitcherVisible = false
 
     private val sessionDictionaries = object : SessionDictionaries {
-        override fun wubiCandidates(code: String) = dictionary.candidates(code)
+        override fun wubiCandidates(code: String): List<Candidate> {
+            ensureWubiLoaded()
+            return dictionary.candidates(code)
+        }
 
         override fun languageDictionary(kind: DictionaryKind): ParsedDictionary? {
             val repository = languageRepositories.getOrPut(kind) { DictionaryRepository(applicationContext, kind) }
@@ -38,7 +56,7 @@ class WubiImeService : InputMethodService() {
             } ?: cached?.second
         }
 
-        override fun quickEngine(): CompositionEngine? = null
+        override fun quickEngine(): CompositionEngine? = quickEngine
     }
 
     private val sessionView = object : SessionView {
@@ -57,7 +75,12 @@ class WubiImeService : InputMethodService() {
             )
             InputPreferences.KEY_PROFILE -> {
                 applyProfileStrings()
+                loadProfileData()
                 session.onProfileChanged()
+            }
+            InputPreferences.KEY_QUICK_VARIANT -> {
+                rebuildQuickEngine()
+                session.onQuickEngineChanged()
             }
             InputPreferences.KEY_ENGLISH_SUGGESTIONS, InputPreferences.KEY_ENGLISH_NEXT_WORD ->
                 session.onEnglishSettingsChanged()
@@ -68,9 +91,8 @@ class WubiImeService : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         dictionary = DictionaryRepository(applicationContext)
-        runCatching { dictionary.initialize() }
-        dictionaryVersion = dictionary.changeVersion()
         inputPreferences = InputPreferences(applicationContext)
+        loadProfileData()
         session = InputSession(
             editor = EditorBridge({ currentInputConnection }, { currentInputEditorInfo }),
             preferences = inputPreferences,
@@ -174,7 +196,65 @@ class WubiImeService : InputMethodService() {
         deviceKeyCode = keyCode,
     )
 
+    /** Loads only what the current profile types with. */
+    private fun loadProfileData() {
+        when (inputPreferences.profile.mainMode) {
+            WubiEngine.Mode.WUBI -> ensureWubiLoaded()
+            WubiEngine.Mode.QUICK -> requestQuickModel()
+            else -> Unit
+        }
+    }
+
+    private fun ensureWubiLoaded() {
+        if (wubiLoaded) return
+        wubiLoaded = true
+        runCatching { dictionary.initialize() }
+        dictionaryVersion = dictionary.changeVersion()
+    }
+
+    private fun requestQuickModel() {
+        if (quickModelRequested) return
+        quickModelRequested = true
+        val loader = QuickModelLoader(applicationContext)
+        background.execute {
+            val loaded = runCatching { loader.load() }
+            mainHandler.post {
+                quickModel = loaded.getOrNull()
+                // After a failure the next profile change tries again; letters still type as English.
+                if (quickModel == null) quickModelRequested = false
+                rebuildQuickEngine()
+                session.onQuickEngineChanged()
+            }
+        }
+    }
+
+    private fun rebuildQuickEngine() {
+        val model = quickModel
+        val variant = QuickVariant.fromId(inputPreferences.quickVariant) ?: QuickVariant.CJ3
+        quickEngine = if (model == null || !model.hasVariant(variant)) null else {
+            val engine = LookupEngine(model, variant)
+            object : CompositionEngine by engine {
+                override fun candidates(raw: String, leftContext: String?) =
+                    engine.candidates(raw, leftContext).filter { canDraw(it.text) }
+            }
+        }
+    }
+
+    /** False when the device font lacks a character, as old systems do for some HKSCS characters. */
+    private fun canDraw(text: String): Boolean {
+        var index = 0
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            index += Character.charCount(codePoint)
+            if (codePoint < 0x3400) continue
+            val known = glyphKnown.getOrPut(codePoint) { glyphPaint.hasGlyph(String(Character.toChars(codePoint))) }
+            if (!known) return false
+        }
+        return true
+    }
+
     private fun syncDictionaryIfChanged() {
+        if (!wubiLoaded) return
         val latest = dictionary.changeVersion()
         if (latest == dictionaryVersion) return
         runCatching { dictionary.reloadSilently() }.onSuccess {
@@ -185,6 +265,7 @@ class WubiImeService : InputMethodService() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        background.shutdown()
         inputPreferences.unregisterListener(preferenceListener)
         session.onDestroy()
         super.onDestroy()

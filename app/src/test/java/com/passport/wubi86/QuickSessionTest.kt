@@ -392,10 +392,11 @@ class QuickSessionTest {
     fun fieldsThatDoNotComposeTakeLettersDirectly() {
         val h = quick(policy = FieldPolicy.DIRECT)
         h.type("of")
+        assertEquals("of|", h.editor.display)
+        assertEquals(emptyList<String>(), h.strip.texts)
         h.longPress('a')
         h.space()
         assertEquals("ofA |", h.editor.display)
-        assertEquals(emptyList<String>(), h.strip.texts)
         assertEquals(emptyList<String>(), engine.log)
     }
 
