@@ -90,4 +90,9 @@
     <string name="quick_clear_confirm">학습 데이터를 지울까요?</string>
     <string name="quick_clear_detail">후보 선택에서 학습한 내용을 모두 삭제합니다. 후보 순서는 기본값으로 돌아갑니다. 이 작업은 되돌릴 수 없습니다.</string>
     <string name="quick_cleared">학습 데이터를 지웠습니다</string>
+    <string name="key_swipe">키보드 표면 스와이프 · %1$s</string>
+    <string name="key_swipe_title">키보드 표면 스와이프</string>
+    <string name="key_swipe_reduced">오작동 줄이기(입력 중 무시)</string>
+    <string name="key_swipe_device">기기 기본값</string>
+    <string name="key_swipe_off">끄기</string>
 </resources>

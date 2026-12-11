@@ -1,6 +1,6 @@
 # Hong Kong 速成 (Quick) + English profile — behaviour spec
 
-Spec version: **1.0.0** (first release of the profile, app version 2.1).
+Spec version: **1.1.0** (first release of the profile, app version 2.1).
 This spec covers the 繁體中文（香港）profile only. Wubi, English, Japanese and Korean keep the rules in `PassportWubi86_Codex_Handoff.md`. The design record is `docs/research/05-implementation-plan.md`.
 
 ## 1. Model
@@ -48,6 +48,18 @@ Details:
 | URL, email address, number, phone, date | off | off |
 | `IME_FLAG_NO_PERSONALIZED_LEARNING` or `TYPE_TEXT_FLAG_NO_SUGGESTIONS` | on | off (learned data is still read) |
 | Ordinary text | on | on, if the setting is on |
+
+### Slides on the keyboard surface
+
+The P26 sends a slide on its touch-sensitive keyboard as arrow keys from a separate input device (`touch_kbd`). The "Keyboard swipe" setting applies in every profile:
+
+| Value | Rule |
+|---|---|
+| Reduced (default) | Swallowed while anything is composing, while a hardware key is held, and for 400 ms after a key press or release. Otherwise the first two arrows of a slide are swallowed and the rest reach the app. A slide ends after 250 ms without an arrow |
+| As the device does | Every arrow reaches the app. In this profile it then ends the composition like any other key the keyboard does not handle |
+| Off | Every arrow from the surface is swallowed |
+
+Arrow keys from any other device, and the X layer's own arrows, are not affected.
 
 ## 4. Candidates
 

@@ -29,6 +29,7 @@ class InputSession(
     private var englishContext: EnglishCursor? = null
     private var phoneticCursor: Int? = null
     private var englishCandidates = emptyList<Candidate>()
+    private val surfaceGate = SurfaceGestureGate()
     private val quick = QuickBehavior(editor, preferences, dictionaries::quickEngine, view)
 
     /** True while the 速成 rules apply: the HK profile, not toggled to English. */
@@ -47,6 +48,7 @@ class InputSession(
     /** [cursor] is the cursor position in the field, if the editor gave one. */
     fun onStartInput(hasTextInput: Boolean, policy: FieldPolicy = FieldPolicy.TEXT, cursor: Int? = null) {
         this.hasTextInput = hasTextInput
+        surfaceGate.reset()
         quick.onStartInput(policy, cursor)
         clearEnglishContext()
         lastManualSpace = null
@@ -125,6 +127,12 @@ class InputSession(
 
     /** Returns true when the key is consumed and must not reach the editor. */
     fun onKeyDown(key: KeyInput): Boolean {
+        if (key.surface) {
+            // A swallowed slide is as if it never happened: no rule below sees it.
+            if (surfaceGate.swallowDown(preferences.surfaceGesture, key.keyCode, key.eventTime, !compositionEmpty)) return true
+        } else if (key.repeatCount == 0) {
+            surfaceGate.onHardwareKeyDown(key.keyCode, key.eventTime)
+        }
         val freshSpacePress = key.keyCode == KeyEvent.KEYCODE_SPACE && key.repeatCount == 0 && !key.canceled
         if (!freshSpacePress) lastManualSpace = null
         val result = keyInterpreter.onKeyDown(
@@ -158,6 +166,11 @@ class InputSession(
 
     /** Returns true when the key is consumed and must not reach the editor. */
     fun onKeyUp(key: KeyInput): Boolean {
+        if (key.surface) {
+            if (surfaceGate.swallowUp(key.keyCode)) return true
+        } else {
+            surfaceGate.onHardwareKeyUp(key.keyCode, key.eventTime)
+        }
         val result = keyInterpreter.onKeyUp(key.keyCode, key.eventTime, key.canceled)
         val previousSpace = lastManualSpace
         if (key.keyCode == KeyEvent.KEYCODE_SPACE && result.consumed && previousSpace?.downTime == key.downTime) {

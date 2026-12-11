@@ -171,6 +171,7 @@ class FakePreferences(override var profile: InputProfile = InputProfile.CHINESE)
     override var englishNextWord = false
     override var englishAutoCorrect = false
     override var quickLearning = true
+    override var surfaceGesture = SurfaceGesture.REDUCED
     override var quickAutoSpace = false
     override var quickFullwidthPunctuation = false
     var config = KeyInterpreter.Config()
@@ -327,6 +328,15 @@ class SessionHarness(
         tap(keyCode)
         up(KeyEvent.KEYCODE_Z, zDown)
         advance(60)
+    }
+
+    /** One arrow key from a slide on the keyboard surface. Returns true if it was swallowed. */
+    fun surfaceKey(keyCode: Int): Boolean {
+        val swallowed = reportingSelection { session.onKeyDown(KeyInput(keyCode, now, surface = true)) }
+        advance(3)
+        val upSwallowed = reportingSelection { session.onKeyUp(KeyInput(keyCode, now, downTime = now - 3, surface = true)) }
+        check(swallowed == upSwallowed) { "key-up must be treated like its key-down" }
+        return swallowed
     }
 
     fun pick(index: Int) = reportingSelection { session.onPick(index) }

@@ -7,6 +7,7 @@
 - Learn from picks, with a switch and a "clear learned data" action. Learned data stays in no-backup storage. Password, URL, email and number fields type letters directly and learn nothing.
 - Add optional auto-space between Chinese and English and full-width punctuation after Chinese, both off by default.
 - Sentence auto-capitalise now also treats `。！？` as the end of a sentence.
+- Add a "Keyboard swipe" setting for slides on the P26's touch-sensitive keyboard, which arrive as arrow keys. The default, Reduced, ignores them while typing and ignores a graze; "As the device does" keeps the old behaviour and "Off" ignores them always. This applies in every profile.
 - Load the Wubi dictionary only when a profile uses it.
 - Other profiles are unchanged. The key rules moved from the service into a tested `InputSession`.
 - Bump the P26 build to 2.1 (version code 19).

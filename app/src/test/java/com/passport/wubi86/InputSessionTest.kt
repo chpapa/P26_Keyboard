@@ -650,4 +650,71 @@ class InputSessionTest {
         h.type("ok")
         assertEquals("你好。Ok|", h.editor.display)
     }
+
+    // ---- slides on the keyboard surface ----
+
+    @Test
+    fun reducedSwipeIgnoresAGrazeButLetsADeliberateSlideThrough() {
+        val h = english()
+        h.advance(2_000)
+        // The first two arrows of a slide are dropped; the rest move the cursor.
+        assertEquals(
+            listOf(true, true, false, false),
+            (1..4).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } },
+        )
+        // After a pause a new slide starts over.
+        h.advance(1_000)
+        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_UP))
+    }
+
+    @Test
+    fun reducedSwipeIsIgnoredRightAfterAKeyPressAndWhileAKeyIsHeld() {
+        val h = english()
+        h.advance(2_000)
+        h.down(KeyEvent.KEYCODE_DEL)
+        assertEquals(List(5) { true }, (1..5).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN) })
+        h.up(KeyEvent.KEYCODE_DEL)
+        h.advance(100)
+        assertEquals(List(5) { true }, (1..5).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } })
+        h.advance(SurfaceGestureGate.QUIET_MS)
+        assertEquals(listOf(true, true, false), (1..3).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } })
+    }
+
+    @Test
+    fun reducedSwipeIsIgnoredWhileAnyProfileIsComposing() {
+        val wubi = wubi()
+        wubi.type("bs")
+        wubi.advance(2_000)
+        assertEquals(List(5) { true }, (1..5).map { wubi.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT) })
+        assertEquals("bs", wubi.strip.state.buffer)
+
+        val japanese = japanese()
+        japanese.type("ko")
+        japanese.advance(2_000)
+        assertEquals(List(5) { true }, (1..5).map { japanese.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT) })
+        assertEquals("こ", japanese.strip.state.buffer)
+        assertEquals("|", japanese.editor.display)
+    }
+
+    @Test
+    fun swipeOffIgnoresEverythingAndDeviceIgnoresNothing() {
+        val off = english { preferences.surfaceGesture = SurfaceGesture.OFF }
+        off.advance(5_000)
+        assertEquals(List(6) { true }, (1..6).map { off.surfaceKey(KeyEvent.KEYCODE_DPAD_UP).also { off.advance(20) } })
+
+        val device = japanese().also { it.preferences.surfaceGesture = SurfaceGesture.DEVICE }
+        device.type("ko")
+        assertFalse(device.surfaceKey(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals("こ|", device.editor.display)
+    }
+
+    @Test
+    fun theXLayerArrowsAreNotAffectedByTheSwipeSetting() {
+        val h = wubi { editor.setText("abc"); preferences.surfaceGesture = SurfaceGesture.OFF }
+        h.down(KeyEvent.KEYCODE_X)
+        h.advance(300)
+        h.tap(KeyEvent.KEYCODE_J)
+        h.up(KeyEvent.KEYCODE_X)
+        assertEquals("ab|c", h.editor.display)
+    }
 }

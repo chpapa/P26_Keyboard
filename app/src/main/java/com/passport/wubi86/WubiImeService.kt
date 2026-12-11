@@ -256,6 +256,7 @@ class WubiImeService : InputMethodService() {
         shift = event.isShiftPressed,
         unicodeChar = event.unicodeChar,
         deviceKeyCode = keyCode,
+        surface = KeyMapper.isSurfaceGesture(event),
     )
 
     /** Loads only what the current profile types with. */

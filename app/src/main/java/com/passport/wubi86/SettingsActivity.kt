@@ -229,6 +229,25 @@ class SettingsActivity : Activity() {
     private fun keysCard() = card(R.string.section_keys) {
         val config = preferences.snapshot()
         addView(toggle(R.string.key_x, config.xLayerEnabled, preferences::setXLayerEnabled))
+        val swipes = listOf(
+            SurfaceGesture.REDUCED to R.string.key_swipe_reduced,
+            SurfaceGesture.DEVICE to R.string.key_swipe_device,
+            SurfaceGesture.OFF to R.string.key_swipe_off,
+        )
+        val swipe = swipes.indexOfFirst { it.first == preferences.surfaceGesture }
+        addView(action(getString(R.string.key_swipe, getString(swipes[swipe].second))) {
+            AlertDialog.Builder(this@SettingsActivity)
+                .setTitle(R.string.key_swipe_title)
+                .setSingleChoiceItems(swipes.map { getString(it.second) }.toTypedArray(), swipe) { dialog, index ->
+                    dialog.dismiss()
+                    if (index != swipe) {
+                        preferences.surfaceGesture = swipes[index].first
+                        recreate()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        })
         addView(timing(R.string.key_letter_hold, config.ordinaryLongPressMs.toInt(),
             InputPreferences.LETTER_MIN, InputPreferences.LETTER_MAX, 50, preferences::setLetterLongPressMs))
         addView(timing(R.string.key_z_hold, config.zLongPressMs.toInt(),

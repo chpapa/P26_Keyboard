@@ -15,6 +15,8 @@ data class KeyInput(
     val unicodeChar: Int = 0,
     /** Key code as the device reported it. */
     val deviceKeyCode: Int = keyCode,
+    /** An arrow key made by sliding on the keyboard surface, not by a key. */
+    val surface: Boolean = false,
 )
 
 /** What the candidate row shows. */
@@ -35,6 +37,7 @@ interface SessionPreferences {
     val englishNextWord: Boolean
     val englishAutoCorrect: Boolean
     val quickLearning: Boolean
+    val surfaceGesture: SurfaceGesture
     val quickAutoSpace: Boolean
     val quickFullwidthPunctuation: Boolean
     fun snapshot(): KeyInterpreter.Config

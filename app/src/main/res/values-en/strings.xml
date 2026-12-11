@@ -90,4 +90,9 @@
     <string name="quick_clear_confirm">Clear learned data?</string>
     <string name="quick_clear_detail">This deletes everything the keyboard learned from your picks. Candidate order returns to the default. This cannot be undone.</string>
     <string name="quick_cleared">Learned data cleared</string>
+    <string name="key_swipe">Keyboard swipe · %1$s</string>
+    <string name="key_swipe_title">Keyboard swipe</string>
+    <string name="key_swipe_reduced">Reduced (ignored while typing)</string>
+    <string name="key_swipe_device">As the device does</string>
+    <string name="key_swipe_off">Off</string>
 </resources>

@@ -588,4 +588,35 @@ class QuickSessionTest {
         h.withZ(KeyEvent.KEYCODE_M)
         assertEquals("你....|", h.editor.display)
     }
+
+    // ---- slides on the keyboard surface (arrow keys from the device "touch_kbd") ----
+
+    @Test
+    fun aSlideOnTheKeyboardSurfaceDoesNotEndTheComposition() {
+        val h = quick(FakeEditor().apply { setText("今日") })
+        h.type("of")
+        h.advance(2_000)
+        repeat(6) { assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_UP)) }
+        assertEquals("今日{of}|", h.editor.display)
+        assertEquals(listOf("你", "煲", "仇"), h.strip.texts)
+        h.withZ(KeyEvent.KEYCODE_Q)
+        assertEquals("今日你|", h.editor.display)
+    }
+
+    @Test
+    fun anArrowKeyThatIsNotFromTheSurfaceStillEndsTheComposition() {
+        val h = quick()
+        h.type("of")
+        assertFalse(h.down(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals("of|", h.editor.display)
+    }
+
+    @Test
+    fun theSurfaceBehavesAsBeforeWhenTheSettingSaysSo() {
+        val h = quick { preferences.surfaceGesture = SurfaceGesture.DEVICE }
+        h.type("of")
+        assertFalse(h.surfaceKey(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals("of|", h.editor.display)
+        assertEquals(emptyList<String>(), h.strip.texts)
+    }
 }

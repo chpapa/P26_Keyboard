@@ -92,4 +92,9 @@
     <string name="quick_clear_confirm">清除學習記錄？</string>
     <string name="quick_clear_detail">將刪除輸入法從你的選字學到的全部內容，候選次序回復預設。此操作無法還原。</string>
     <string name="quick_cleared">學習記錄已清除</string>
+    <string name="key_swipe">鍵盤表面滑動 · %1$s</string>
+    <string name="key_swipe_title">鍵盤表面滑動</string>
+    <string name="key_swipe_reduced">減少誤觸（輸入中忽略）</string>
+    <string name="key_swipe_device">按裝置預設</string>
+    <string name="key_swipe_off">關閉</string>
 </resources>

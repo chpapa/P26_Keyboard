@@ -56,3 +56,20 @@ adb logcat -v time -s PassportKey:D
 - [ ] 空编码时预按 X 后，A/C/V 分别全选、复制、粘贴。
 - [ ] 空编码时预按 X 后，J/L/K/I 分别左、右、下、上；按住方向键可重复，松开 X 立即停止。
 - [ ] 五笔编码非空时禁止 X 层；Z+X 始终输出 `(`；反向松键不泄漏字母。
+
+## P26 实测记录（2026-12-11）
+
+用 debug 版 `PassportKey` 日志和 `adb shell getevent -pl`、`dumpsys input` 在一台 P26 上记录（系统属性 `ro.product.model` 为 `Q25`，Android 14）。
+
+| 输入设备 | `/dev/input` | Android 设备名 | 说明 |
+|---|---|---|---|
+| 实体键 | `event2` | `P26-keyboard` | A–Z、Space、Enter、Backspace。Backspace：`KEYCODE_DEL`，scanCode 14，source `0x101` |
+| 键盘触摸面 | `event3` | `touch_kbd` | Sources: KEYBOARD、MOUSE、TOUCHPAD。在键面滑动会发出方向键 |
+
+键盘触摸面：
+- 上下滑动发出 `KEYCODE_DPAD_UP`（scanCode 103）和 `KEYCODE_DPAD_DOWN`（scanCode 108），source `0x101`，flags `0x8`；设备也声明了 `KEY_LEFT` / `KEY_RIGHT`。每次为相隔 2–4 ms 的 down/up，无 repeat。
+- 没有收到 generic motion 或 trackball 事件；开发者选项的“指针位置”不显示轨迹。
+- 按实体键时手指会擦到触摸面：记录到 Backspace 按下 25 ms 后出现一次 `DPAD_DOWN`。
+- 系统设置中有 `TOUCH_ENABLE=1` 和 `KEYBOARD_MODE=keyboard`（`settings list system`），可能是厂商开关，未改动、未验证。
+
+应用内处理见 `KeyMapper.isSurfaceGesture` 和 `SurfaceGestureGate`（设置项“键盘表面滑动”）。
