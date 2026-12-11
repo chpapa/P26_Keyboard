@@ -272,7 +272,10 @@ class DictgenTest {
 
     private fun unihan(vararg lines: String) = UnihanData().apply { addLines(lines.asSequence()) }
 
-    private fun fixtureInputs(overrides: List<OverrideRow> = listOf(OverrideRow("煲", listOf("of"), "test"))): StageAInputs {
+    private fun fixtureInputs(
+        overrides: List<OverrideRow> = listOf(OverrideRow("煲", listOf("of"), "test")),
+        wordsHkCharCount: List<Pair<String, Long>> = listOf("係" to 600L, "你" to 300L, " " to 99L),
+    ): StageAInputs {
         val big5 = "你好嗎怎煲爲為我日説台係唔該香港"
         val cj = mapOf(
             "你" to "ONF", "好" to "VND", "嗎" to "RSQF", "怎" to "HSP", "煲" to "FWB", "爲" to "BHNF", "為" to "IKNF",
@@ -307,7 +310,7 @@ class DictgenTest {
             essayCantonese = listOf("你" to 900L, "好" to 800L, "你好" to 200L, "你好嗎" to 20L, "爲" to 50L, "為" to 5L,
                 "係" to 1000L, "唔該" to 300L, "T恤" to 40L, "俊俊" to 100L, "好好" to 400L, "香港" to 100L),
             rimeEssay = listOf("你" to 500L, "你好" to 200L, "爲" to 500L, "你好嗎" to 20L, "香港" to 100L, "国" to 9L),
-            wordsHkCharCount = listOf("係" to 600L, "你" to 300L, " " to 99L),
+            wordsHkCharCount = wordsHkCharCount,
             wordsHkWordCount = listOf("唔該" to 100L, "係" to 600L, "ok" to 50L),
             canclidWords = listOf("唔該", "好日", "香港", "喺"),
             overrides = overrides,
@@ -575,9 +578,12 @@ class DictgenTest {
         assertEquals("don't", m.englishSurface(m.englishIndex("dont")))
         assertEquals("WhatsApp", m.englishSurface(m.englishIndex("whatsapp")))
 
-        assertEquals(24, m.zhToEnCost)
+        // A word written with an apostrophe is not left at its rank at the end of the source list.
+        assertTrue(m.englishCost(m.englishIndex("dont")) < m.englishCost(m.englishIndex("hello")))
+
+        assertEquals(12, m.zhToEnCost)
         assertEquals(12, m.enToZhCost)
-        assertEquals(7, m.backoffCost)
+        assertEquals(10, m.backoffCost)
         assertEquals(setOf("咗", "嗎"), (0 until m.particleCount).map { m.wordText(m.particleAt(it)) }.toSet())
         assertTrue(result.stats.contains("self-check: passed"))
         assertTrue(result.stats.contains("primary Quick code differs: 1 of 12 characters"))
@@ -591,6 +597,46 @@ class DictgenTest {
         assertEquals(a.stats, b.stats)
         val other = StageB.build(stageBInputs(words = listOf(WordRow("你好", 121), WordRow("你好嗎", 20))))
         assertFalse(a.bytes.contentEquals(other.bytes))
+    }
+
+    @Test
+    fun stageBRunsTheBenchmarkCoreSetAgainstTheBaseline() {
+        fun build(core: String, baseline: String): StageBResult {
+            val base = stageBInputs()
+            return StageB.build(StageBInputs(base.chars, base.words, base.english, base.enHk, base.particles, base.sourcesLockHash, BenchGateInputs(core, baseline)))
+        }
+        val core = "# cases\n{你好嗎}\t你好嗎\tbasic\n{佣好}\t佣好\trare\nok{咗}\tOK咗\tmixed\n"
+        // The baseline records what the decoder does: nothing to report.
+        val passing = build(core, "cj3\tcore\t{你好嗎}\t\t1\ncj3\tcore\t{佣好}\t\t2\ncj5\tcore\t{你好嗎}\t\t1\ncj5\tcore\tok{咗}\t\t1\n")
+        assertEquals(emptyList<String>(), passing.failures)
+        assertTrue(passing.stats.contains("benchmark core set: run against the baseline"))
+        // 佣好 is the second reading of "ofvd"; a baseline that says "first candidate" is a regression.
+        val failing = build(core, "cj3\tcore\t{你好嗎}\t\t1\ncj3\tcore\t{佣好}\t\t1\ncj5\tcore\t{你好嗎}\t\t1\n")
+        assertEquals(1, failing.failures.size)
+        assertTrue(failing.failures[0], failing.failures[0].contains("benchmark core (cj3): {佣好}") && failing.failures[0].contains("was first candidate"))
+        assertTrue(failing.stats.contains("self-check: FAILED"))
+        // A variant without any baseline row is reported, so the gate cannot be skipped by accident.
+        val oneVariant = build(core, "cj3\tcore\t{你好嗎}\t\t1\n")
+        assertTrue(oneVariant.failures.single().contains("(cj5): the baseline has no row"))
+        // Without case files the gate is off.
+        assertTrue(StageB.build(stageBInputs()).stats.contains("benchmark core set: not run"))
+    }
+
+    @Test
+    fun hongKongVariantPairsFollowWordsHkUsage() {
+        val report = StringBuilder()
+        val inputs = fixtureInputs(wordsHkCharCount = listOf("說" to 50L, "説" to 2L, "臺" to 5L, "爲" to 100L, "為" to 90L))
+        val variants = StageA.usageCheckedVariants(inputs, StageAParams(), report)
+        // 說 is what people write: the pair is turned round. Weak or balanced evidence keeps OpenCC's direction.
+        assertEquals(mapOf("爲" to "為", "臺" to "台", "説" to "說"), variants)
+        assertTrue(report.toString().contains("turned round by words.hk usage: 1"))
+        assertTrue(report.toString().contains("説→說(50:2)"))
+        val t2hk = T2Hk(emptyMap(), variants)
+        assertEquals("說話", t2hk.convert("説話"))
+        assertEquals("說話", t2hk.convert("說話"))
+        assertEquals("因為", t2hk.convert("因爲"))
+        // Without usage evidence nothing changes.
+        assertEquals(fixtureInputs().hkVariants, StageA.usageCheckedVariants(fixtureInputs(), StageAParams()))
     }
 
     @Test

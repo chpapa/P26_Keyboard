@@ -1,0 +1,372 @@
+# Benchmark baseline of the 速成 decoder. Licence of this file: CC0-1.0.
+# Written by ./gradlew :quickcore:quickBench -PquickBenchUpdateBaseline. Do not edit by hand.
+# The core set gates the build: a case may not fall into a worse class than recorded here
+# (first candidate, first page, listed later, not offered).
+# metric rows: =	variant	set	metric	value
+# case rows: variant	set	template	left context	rank of the expected text (0 = not offered)
+=	cj3	core	top1	74.336
+=	cj3	core	firstPage	93.805
+=	cj3	core	picksPerSentence	1.009
+=	cj3	core	pageTurnsPerSentence	0.000
+=	cj3	core	kspc	2.046
+=	cj3	core	classicKspc	2.053
+=	cj3	core	failures	0.000
+=	cj3	codemix	top1	78.571
+=	cj3	codemix	firstPage	87.500
+=	cj3	codemix	picksPerSentence	1.125
+=	cj3	codemix	pageTurnsPerSentence	0.018
+=	cj3	codemix	kspc	1.578
+=	cj3	codemix	classicKspc	1.490
+=	cj3	codemix	failures	0.000
+=	cj5	core	top1	74.336
+=	cj5	core	firstPage	93.805
+=	cj5	core	picksPerSentence	1.009
+=	cj5	core	pageTurnsPerSentence	0.000
+=	cj5	core	kspc	2.046
+=	cj5	core	classicKspc	2.053
+=	cj5	core	failures	0.000
+=	cj5	codemix	top1	78.571
+=	cj5	codemix	firstPage	87.500
+=	cj5	codemix	picksPerSentence	1.125
+=	cj5	codemix	pageTurnsPerSentence	0.018
+=	cj5	codemix	kspc	1.578
+=	cj5	codemix	classicKspc	1.490
+=	cj5	codemix	failures	0.000
+cj3	core	{你好嗎}		1
+cj3	core	{你好}		1
+cj3	core	{多謝}		1
+cj3	core	{多謝你}		2
+cj3	core	{香港}		1
+cj3	core	{今日}		1
+cj3	core	{我今日好忙}		1
+cj3	core	{唔該}		1
+cj3	core	{唔好意思}		1
+cj3	core	{點解}		1
+cj3	core	{而家}		1
+cj3	core	{冇問題}		1
+cj3	core	{早晨}		1
+cj3	core	{生日快樂}		1
+cj3	core	{新年快樂}		1
+cj3	core	{恭喜發財}		1
+cj3	core	{香港人}		1
+cj3	core	{對不起}		1
+cj3	core	{為什麼}		1
+cj3	core	{沒有問題}		1
+cj3	core	{今天天氣很好}		1
+cj3	core	{請問}		1
+cj3	core	{我愛你}		1
+cj3	core	{好耐冇見}		1
+cj3	core	{辛苦晒}		1
+cj3	core	{收到}		1
+cj3	core	{明白}		1
+cj3	core	{你食咗飯未}		2
+cj3	core	{我哋一齊去睇戲}		1
+cj3	core	{聽日得唔得閒食飯}		0
+cj3	core	{銅鑼灣地鐵站等}		0
+cj3	core	{你喺邊度}		2
+cj3	core	{做緊乜嘢}		1
+cj3	core	{今晚食乜}		1
+cj3	core	{聽日見}		1
+cj3	core	{我返工先}		1
+cj3	core	{唔使客氣}		1
+cj3	core	{我的}		3
+cj3	core	{我哋}		1
+cj3	core	{佢哋}		1
+cj3	core	{係咪}		1
+cj3	core	{有冇}		1
+cj3	core	{點見}	今晚7	3
+cj3	core	{今晚}		1
+cj3	core	{我}		1
+cj3	core	{的}		2
+cj3	core	{等}		5
+cj3	core	{你}		2
+cj3	core	{係}		1
+cj3	core	{咗}		2
+cj3	core	{咁}		1
+cj3	core	{做}		1
+cj3	core	{好}		1
+cj3	core	{今}		2
+cj3	core	{人}		1
+cj3	core	{日}		1
+cj3	core	{一}		1
+cj3	core	{大}		1
+cj3	core	{部}	買3	2
+cj3	core	{聽日}		1
+cj3	core	{日本}		1
+cj3	core	{人生}		1
+cj3	core	{一早}		1
+cj3	core	{我嚟}		1
+cj3	core	{分開}		1
+cj3	core	hello		1
+cj3	core	hire		4
+cj3	core	chat		2
+cj3	core	on	turn 	4
+cj3	core	meeting		1
+cj3	core	ok		2
+cj3	core	iphone	買3部	1
+cj3	core	whatsapp		1
+cj3	core	mtr		1
+cj3	core	dont		1
+cj3	core	im		4
+cj3	core	i	yes 	1
+cj3	core	{你好嗎}hello		1
+cj3	core	hello{你好嗎}		1
+cj3	core	{聽日}meeting{改期}		1
+cj3	core	{我用}iphone		1
+cj3	core	{好}ok		3
+cj3	core	{請}call{我}		0
+cj3	core	whatsapp{我}		1
+cj3	core	{我喺}mtr{等你}		0
+cj3	core	{好}hea		1
+cj3	core	sorry{我遲到}		3
+cj3	core	{幫我}check{吓}		1
+cj3	core	{我}send{咗}email{畀你}		2
+cj3	core	{去}gym		1
+cj3	core	{開}meeting		1
+cj3	core	{食}lunch		1
+cj3	core	{我}book{咗枱}		2
+cj3	core	{佢話}ok{啦}		0
+cj3	core	ok{啦}		2
+cj3	core	sorry{呀}		1
+cj3	core	book{咗}		1
+cj3	core	call{緊}		1
+cj3	core	{你}ok{嗎}		0
+cj3	core	bye{啦}		1
+cj3	core	Hi		1
+cj3	core	Hello{你好}		1
+cj3	core	OK{啦}		1
+cj3	core	{我喺}MTR		1
+cj3	core	Peter{你好}		1
+cj3	core	{多謝}Peter		1
+cj3	core	{同}Amy{食飯}		1
+cj3	core	{我}Love{你}		2
+cj3	core	Whatsapp		1
+cj3	core	ABC		1
+cj3	core	{去}Japan		1
+cj3	core	{怎樣}		1
+cj3	core	{贏咗}		0
+cj3	codemix	{聽日}lunch{食乜}		1
+cj3	codemix	{今晚}OT		1
+cj3	codemix	{今晚}ot		0
+cj3	codemix	{你}free{唔}free		2
+cj3	codemix	{我}book{咗}table		1
+cj3	codemix	{個}project{好趕}		3
+cj3	codemix	{聽日}present		1
+cj3	codemix	{佢}reject{咗我}		1
+cj3	codemix	{好}sad		1
+cj3	codemix	{好}chill		1
+cj3	codemix	{好}cute		1
+cj3	codemix	{好}cool		1
+cj3	codemix	{好}fit		1
+cj3	codemix	{搭}mtr		1
+cj3	codemix	{搭}uber{去}		1
+cj3	codemix	{用}whatsapp{搵我}		1
+cj3	codemix	{上}facebook		1
+cj3	codemix	{開}zoom		1
+cj3	codemix	{我}ok{呀}		0
+cj3	codemix	thanks{晒}		1
+cj3	codemix	{個}app{好用}		1
+cj3	codemix	{部}iphone{壞咗}		0
+cj3	codemix	{去}shopping		1
+cj3	codemix	{買}ticket		1
+cj3	codemix	{搵}friend{食飯}		1
+cj3	codemix	{今晚}party		1
+cj3	codemix	{我}confirm{咗}		1
+cj3	codemix	{幫我}print		1
+cj3	codemix	{等}email		0
+cj3	codemix	{佢}cancel{咗}booking		1
+cj3	codemix	{收}email		2
+cj3	codemix	{俾}offer		1
+cj3	codemix	{我}update{你}		2
+cj3	codemix	{佢}reply{咗}		1
+cj3	codemix	{聽日}deadline		1
+cj3	codemix	{有}plan{未}		1
+cj3	codemix	{唔}work		1
+cj3	codemix	{約}lunch		0
+cj3	codemix	{要}share		1
+cj3	codemix	hi{你好}		0
+cj3	codemix	{同}Peter{食飯}		1
+cj3	codemix	{問}Amy		1
+cj3	codemix	{我係}Ben		1
+cj3	codemix	{返}office		1
+cj3	codemix	{同}boss{講}		1
+cj3	codemix	{我}wfh		1
+cj3	codemix	{交}assignment		3
+cj3	codemix	{聽日}quiz		1
+cj3	codemix	{好}busy		1
+cj3	codemix	{你}sure{嗎}		0
+cj3	codemix	{去}ktv		1
+cj3	codemix	{食}buffet		1
+cj3	codemix	{入}group		1
+cj3	codemix	{睇}youtube		1
+cj3	codemix	{我}like{咗}		1
+cj3	codemix	{佢}post{咗相}		1
+cj5	core	{你好嗎}		1
+cj5	core	{你好}		1
+cj5	core	{多謝}		1
+cj5	core	{多謝你}		2
+cj5	core	{香港}		1
+cj5	core	{今日}		1
+cj5	core	{我今日好忙}		1
+cj5	core	{唔該}		1
+cj5	core	{唔好意思}		1
+cj5	core	{點解}		1
+cj5	core	{而家}		1
+cj5	core	{冇問題}		1
+cj5	core	{早晨}		1
+cj5	core	{生日快樂}		1
+cj5	core	{新年快樂}		1
+cj5	core	{恭喜發財}		1
+cj5	core	{香港人}		1
+cj5	core	{對不起}		1
+cj5	core	{為什麼}		1
+cj5	core	{沒有問題}		1
+cj5	core	{今天天氣很好}		1
+cj5	core	{請問}		1
+cj5	core	{我愛你}		1
+cj5	core	{好耐冇見}		1
+cj5	core	{辛苦晒}		1
+cj5	core	{收到}		1
+cj5	core	{明白}		1
+cj5	core	{你食咗飯未}		2
+cj5	core	{我哋一齊去睇戲}		1
+cj5	core	{聽日得唔得閒食飯}		0
+cj5	core	{銅鑼灣地鐵站等}		0
+cj5	core	{你喺邊度}		2
+cj5	core	{做緊乜嘢}		1
+cj5	core	{今晚食乜}		1
+cj5	core	{聽日見}		1
+cj5	core	{我返工先}		1
+cj5	core	{唔使客氣}		1
+cj5	core	{我的}		3
+cj5	core	{我哋}		1
+cj5	core	{佢哋}		1
+cj5	core	{係咪}		1
+cj5	core	{有冇}		1
+cj5	core	{點見}	今晚7	3
+cj5	core	{今晚}		1
+cj5	core	{我}		1
+cj5	core	{的}		2
+cj5	core	{等}		5
+cj5	core	{你}		2
+cj5	core	{係}		1
+cj5	core	{咗}		2
+cj5	core	{咁}		1
+cj5	core	{做}		1
+cj5	core	{好}		1
+cj5	core	{今}		2
+cj5	core	{人}		1
+cj5	core	{日}		1
+cj5	core	{一}		1
+cj5	core	{大}		1
+cj5	core	{部}	買3	2
+cj5	core	{聽日}		1
+cj5	core	{日本}		1
+cj5	core	{人生}		1
+cj5	core	{一早}		1
+cj5	core	{我嚟}		1
+cj5	core	{分開}		1
+cj5	core	hello		1
+cj5	core	hire		4
+cj5	core	chat		2
+cj5	core	on	turn 	4
+cj5	core	meeting		1
+cj5	core	ok		2
+cj5	core	iphone	買3部	1
+cj5	core	whatsapp		1
+cj5	core	mtr		1
+cj5	core	dont		1
+cj5	core	im		4
+cj5	core	i	yes 	1
+cj5	core	{你好嗎}hello		1
+cj5	core	hello{你好嗎}		1
+cj5	core	{聽日}meeting{改期}		1
+cj5	core	{我用}iphone		1
+cj5	core	{好}ok		3
+cj5	core	{請}call{我}		0
+cj5	core	whatsapp{我}		1
+cj5	core	{我喺}mtr{等你}		0
+cj5	core	{好}hea		1
+cj5	core	sorry{我遲到}		3
+cj5	core	{幫我}check{吓}		1
+cj5	core	{我}send{咗}email{畀你}		2
+cj5	core	{去}gym		1
+cj5	core	{開}meeting		1
+cj5	core	{食}lunch		1
+cj5	core	{我}book{咗枱}		2
+cj5	core	{佢話}ok{啦}		0
+cj5	core	ok{啦}		2
+cj5	core	sorry{呀}		1
+cj5	core	book{咗}		1
+cj5	core	call{緊}		1
+cj5	core	{你}ok{嗎}		0
+cj5	core	bye{啦}		1
+cj5	core	Hi		1
+cj5	core	Hello{你好}		1
+cj5	core	OK{啦}		1
+cj5	core	{我喺}MTR		1
+cj5	core	Peter{你好}		1
+cj5	core	{多謝}Peter		1
+cj5	core	{同}Amy{食飯}		1
+cj5	core	{我}Love{你}		2
+cj5	core	Whatsapp		1
+cj5	core	ABC		1
+cj5	core	{去}Japan		1
+cj5	core	{怎樣}		1
+cj5	core	{贏咗}		0
+cj5	codemix	{聽日}lunch{食乜}		1
+cj5	codemix	{今晚}OT		1
+cj5	codemix	{今晚}ot		0
+cj5	codemix	{你}free{唔}free		2
+cj5	codemix	{我}book{咗}table		1
+cj5	codemix	{個}project{好趕}		3
+cj5	codemix	{聽日}present		1
+cj5	codemix	{佢}reject{咗我}		1
+cj5	codemix	{好}sad		1
+cj5	codemix	{好}chill		1
+cj5	codemix	{好}cute		1
+cj5	codemix	{好}cool		1
+cj5	codemix	{好}fit		1
+cj5	codemix	{搭}mtr		1
+cj5	codemix	{搭}uber{去}		1
+cj5	codemix	{用}whatsapp{搵我}		1
+cj5	codemix	{上}facebook		1
+cj5	codemix	{開}zoom		1
+cj5	codemix	{我}ok{呀}		0
+cj5	codemix	thanks{晒}		1
+cj5	codemix	{個}app{好用}		1
+cj5	codemix	{部}iphone{壞咗}		0
+cj5	codemix	{去}shopping		1
+cj5	codemix	{買}ticket		1
+cj5	codemix	{搵}friend{食飯}		1
+cj5	codemix	{今晚}party		1
+cj5	codemix	{我}confirm{咗}		1
+cj5	codemix	{幫我}print		1
+cj5	codemix	{等}email		0
+cj5	codemix	{佢}cancel{咗}booking		1
+cj5	codemix	{收}email		2
+cj5	codemix	{俾}offer		1
+cj5	codemix	{我}update{你}		2
+cj5	codemix	{佢}reply{咗}		1
+cj5	codemix	{聽日}deadline		1
+cj5	codemix	{有}plan{未}		1
+cj5	codemix	{唔}work		1
+cj5	codemix	{約}lunch		0
+cj5	codemix	{要}share		1
+cj5	codemix	hi{你好}		0
+cj5	codemix	{同}Peter{食飯}		1
+cj5	codemix	{問}Amy		1
+cj5	codemix	{我係}Ben		1
+cj5	codemix	{返}office		1
+cj5	codemix	{同}boss{講}		1
+cj5	codemix	{我}wfh		1
+cj5	codemix	{交}assignment		3
+cj5	codemix	{聽日}quiz		1
+cj5	codemix	{好}busy		1
+cj5	codemix	{你}sure{嗎}		0
+cj5	codemix	{去}ktv		1
+cj5	codemix	{食}buffet		1
+cj5	codemix	{入}group		1
+cj5	codemix	{睇}youtube		1
+cj5	codemix	{我}like{咗}		1
+cj5	codemix	{佢}post{咗相}		1

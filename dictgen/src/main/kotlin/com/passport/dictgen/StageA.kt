@@ -17,6 +17,14 @@ class StageAParams(
      * names and fragments from one fiction-like source; their count is multiplied by this.
      */
     val unattestedDamp: Double = 0.05,
+    /**
+     * OpenCC's Hong Kong table follows the government's reference glyph list, which for some pairs is
+     * not what Hong Kong people type (揾 for 搵, 説 for 說, 衞 for 衛). A pair is turned round when the
+     * words.hk character counts, which are written in Hong Kong usage, show the OpenCC source form at
+     * least [variantMinCount] times and at least [variantUsageRatio] times as often as the target form.
+     */
+    val variantMinCount: Long = 20,
+    val variantUsageRatio: Double = 2.0,
     /** Words taken by frequency before lexicon-only words fill the rest. */
     val frequencyWordBudget: Int = 90_000,
     val maxWords: Int = 100_000,
@@ -58,8 +66,8 @@ object StageA {
 
     fun build(inputs: StageAInputs, params: StageAParams = StageAParams()): StageAResult {
         val report = StringBuilder()
-        val t2hk = T2Hk(inputs.hkVariantsPhrases, inputs.hkVariants)
         val codes = buildCodes(inputs, report)
+        val t2hk = T2Hk(inputs.hkVariantsPhrases, usageCheckedVariants(inputs, params, report))
         val table = codes.associateBy { it.char }
 
         // ---- frequencies on one scale (steps 5-7) ----
@@ -169,6 +177,31 @@ object StageA {
 
         val english = buildEnglish(inputs.englishWords, report)
         return StageAResult(chars, words, english, report.toString())
+    }
+
+    /**
+     * The character table of `t2hk` with the pairs turned round where Hong Kong usage goes the other
+     * way (see [StageAParams.variantUsageRatio]). The phrase table is used as it is.
+     */
+    fun usageCheckedVariants(inputs: StageAInputs, params: StageAParams, report: StringBuilder = StringBuilder()): Map<String, String> {
+        val usage = HashMap<String, Long>()
+        for ((text, count) in inputs.wordsHkCharCount) usage.merge(text.trim(), count, Long::plus)
+        val out = LinkedHashMap(inputs.hkVariants)
+        val turned = ArrayList<String>()
+        for ((from, to) in inputs.hkVariants) {
+            if (from == to || !isSingleCodePoint(from) || !isSingleCodePoint(to)) continue
+            val a = usage[from] ?: 0L
+            val b = usage[to] ?: 0L
+            if (a < params.variantMinCount || a < params.variantUsageRatio * b) continue
+            // Another pair may already map to the same target; only the pair itself is turned.
+            out.remove(from)
+            if (to !in inputs.hkVariants) out[to] = from
+            turned.add("$to→$from($a:$b)")
+        }
+        report.append("\n== Hong Kong variants ==\n")
+        report.append("OpenCC HKVariants pairs: ${inputs.hkVariants.size}; turned round by words.hk usage: ${turned.size}\n")
+        if (turned.isNotEmpty()) report.append("  ").append(turned.joinToString(" ")).append('\n')
+        return out
     }
 
     private fun allInTable(text: String, table: Map<String, CharRow>): Boolean {
