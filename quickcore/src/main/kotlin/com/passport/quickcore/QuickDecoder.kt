@@ -64,14 +64,14 @@ class QuickDecoder @JvmOverloads constructor(
          */
         val rawEcho: Int = 32,
         /** Whole-run readings listed first: the best one and the alternatives. */
-        val wholeRunReadings: Int = 3,
+        val wholeRunReadings: Int = 5,
         /** Dictionary words listed for the whole run, after the readings. */
         val wholeRunWords: Int = 6,
         /** Dictionary words listed for each shorter prefix. */
         val prefixWords: Int = 2,
         val beam: Int = 24,
-        val backPointers: Int = 3,
-        val charArcs: Int = 12,
+        val backPointers: Int = 4,
+        val charArcs: Int = 16,
         val wordArcs: Int = 6,
         /** Letters after this many are not decoded. */
         val maxLetters: Int = 48,
@@ -126,6 +126,8 @@ class QuickDecoder @JvmOverloads constructor(
     private val userWords = ArrayList<QuickLearning.Word>()
     private var learningRevision: Int = learning.revision
     private val learningActive: Boolean = learning !== QuickLearning.None
+    /** Word id of the class token for "an English word" on the left of a bigram, or NOT_FOUND. */
+    private val enClassWord: Int = model.wordId(EN_CLASS)
 
     /** Number of columns computed since this decoder was created; lets tests see the incremental work. */
     var columnsComputed: Long = 0
@@ -273,6 +275,7 @@ class QuickDecoder @JvmOverloads constructor(
             var s = end
             while (s > 0 && isAsciiWordChar(tail[s - 1])) s--
             contextText = tail.substring(s)
+            if (lastChar in 'a'..'z' || lastChar in 'A'..'Z') contextWord = enClassWord
             return
         }
         // Start offsets of the trailing code points, nearest first.
@@ -446,8 +449,9 @@ class QuickDecoder @JvmOverloads constructor(
     /**
      * Cost of arc [a] (ending at [j]) after state [s] of the column at its start [i]:
      *
-     * - `lm`: the stored bigram of (previous word, word), else backoff + unigram. English words and
-     *   literals have no bigram rows; their cost is backoff + rank cost, or the literal cost.
+     * - `lm`: the stored bigram of (previous word, word), else backoff + unigram. After an English word
+     *   or a literal the previous word is the class token [EN_CLASS]. English words and literals have
+     *   no bigram rows of their own; their cost is backoff + rank cost, or the literal cost.
      * - `switch`: Chinese to English, English to Chinese (zero before a particle), English to English.
      *   Nothing is charged at the start of the run.
      * - `shape`: two one-letter codes whose letters are one two-letter code. (The short-English cost
@@ -459,7 +463,14 @@ class QuickDecoder @JvmOverloads constructor(
         val pk = prev.kind[s]
         val ak = arcKind[a]
         if (ak == ZH_CHAR || ak == ZH_WORD || ak == USER_ZH) {
-            val pw = if (ak == USER_ZH) QuickFormat.NOT_FOUND else if (pk == ZH_CHAR || pk == ZH_WORD) prev.ref[s] else if (pk == BOS) contextWord else QuickFormat.NOT_FOUND
+            // The previous word for the bigram: a shipped Chinese word, the context word, or the
+            // English class token. Learned readings have no word id on either side.
+            val pw = when {
+                ak == USER_ZH || pk == USER_ZH -> QuickFormat.NOT_FOUND
+                pk == ZH_CHAR || pk == ZH_WORD -> prev.ref[s]
+                pk == BOS -> contextWord
+                else -> enClassWord
+            }
             if (pw >= 0) {
                 val bigram = model.bigramCost(pw, arcRef[a])
                 if (bigram != QuickFormat.NOT_FOUND) c = bigram
@@ -503,6 +514,8 @@ class QuickDecoder @JvmOverloads constructor(
     companion object {
         const val MAX_WORD_LETTERS: Int = QuickFormat.MAX_KEY_LETTERS
         const val MAX_ENGLISH_LETTERS: Int = QuickFormat.MAX_ENGLISH_LETTERS
+        /** Left word of the bigrams that follow any English word (`<en> 咗`); a word of the model that no key types. */
+        const val EN_CLASS: String = "<en>"
 
         private const val BOS: Byte = 0
         private const val ZH_CHAR: Byte = 1

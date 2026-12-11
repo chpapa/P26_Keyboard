@@ -1,1 +1,3 @@
 * text eol=lf
+# Compressed intermediates are bytes: no line-end conversion.
+*.gz binary

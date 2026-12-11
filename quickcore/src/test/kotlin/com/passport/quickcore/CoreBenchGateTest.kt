@@ -43,7 +43,7 @@ class CoreBenchGateTest {
     fun everyCaseFileEncodesInBothVariantsAndIsLargeEnough() {
         assumeData()
         val files = benchDir!!.listFiles { f -> f.name.endsWith(".tsv") && f.name != "baseline.tsv" }!!.sortedBy { it.name }
-        assertEquals(listOf("codemix.tsv", "core.tsv"), files.map { it.name })
+        assertEquals(listOf("codemix.tsv", "core.tsv", "heldout.tsv"), files.map { it.name })
         for (file in files) {
             val text = file.readText(Charsets.UTF_8)
             assertTrue("${file.name} needs its CC0 header", text.lineSequence().takeWhile { it.startsWith("#") }.any { "CC0-1.0" in it })

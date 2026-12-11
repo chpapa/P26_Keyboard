@@ -32,6 +32,13 @@ class ModelParams(
      * other word.
      */
     val contractionRank: Int = 300,
+    /**
+     * Strength of the unigram prior in a bigram cost, in count units of zh-bigrams.tsv.gz:
+     * P(w2 | w1) = (c(w1,w2) + bigramPrior * P(w2)) / (c(w1) + bigramPrior).
+     */
+    val bigramPrior: Double = 100.0,
+    /** Added to the cost of every stored bigram, in nats; see [BigramCosts]. */
+    val bigramDiscount: Double = 1.0,
 )
 
 class StageBInputs(
@@ -43,6 +50,8 @@ class StageBInputs(
     val sourcesLockHash: ByteArray,
     /** The benchmark core set and its baseline; null skips the gate (unit tests, baseline updates). */
     val bench: BenchGateInputs? = null,
+    /** `zh-bigrams.tsv.gz`. */
+    val bigrams: BigramTable = BigramTable.EMPTY,
 )
 
 /** Text of `data/quick/bench/core.tsv` and `baseline.tsv`. */
@@ -68,29 +77,32 @@ object StageB {
         return sb.toString()
     }
 
-    class Compiled(val content: QuickBinContent, val skippedLongKeys: Int)
+    class Compiled(val content: QuickBinContent, val skippedLongKeys: Int, val bigramsWithoutGain: Int = 0)
 
     fun compile(inputs: StageBInputs, params: ModelParams = ModelParams()): Compiled {
         val table = inputs.chars.associateBy { it.char }
-        for (w in inputs.words) require(!isSingleCodePoint(w.word)) { "zh-words.tsv: single character '${w.word}' belongs in quick-table.tsv" }
-
-        // Vocabulary: characters and words in one id space, sorted by text.
-        class Entry(val text: String, val count: Long, val flags: Int)
-        val entries = ArrayList<Entry>(inputs.chars.size + inputs.words.size)
-        for (c in inputs.chars) {
-            var flags = QuickFormat.WORD_FLAG_CHAR
-            if (c.hkCommon) flags = flags or QuickFormat.WORD_FLAG_HK_COMMON
-            if (c.freq == 0L) flags = flags or QuickFormat.WORD_FLAG_NO_COUNT
-            entries.add(Entry(c.char, c.freq, flags))
+        // Vocabulary: characters and words in one id space, sorted by text. With bigrams, the class
+        // token <en> (any English word on the left of a Chinese word) is one more entry; no key types it.
+        val lexicon = Lexicon(inputs.chars, inputs.words)
+        val hasEnClass = inputs.bigrams.pairs.any { it.left == CorpusTokenizer.EN_CLASS }
+        val words = ArrayList<QuickBinContent.Word>(lexicon.size + 1)
+        val ids = HashMap<String, Int>(lexicon.size * 2)
+        if (hasEnClass) {
+            check(lexicon.size == 0 || CorpusTokenizer.EN_CLASS < lexicon.texts[0]) { "the class token must sort before every word" }
+            ids[CorpusTokenizer.EN_CLASS] = 0
+            words.add(QuickBinContent.Word(CorpusTokenizer.EN_CLASS, lexicon.unknownCost, QuickFormat.WORD_FLAG_NO_COUNT))
         }
-        for (w in inputs.words) entries.add(Entry(w.word, w.count, 0))
-        entries.sortBy { it.text }
-        // An entry without evidence counts as half an occurrence; that cost is also the stored floor.
-        val total = entries.sumOf { if (it.count > 0) it.count.toDouble() else 0.5 }
-        fun cost(count: Long): Int = QuickFormat.quantizeCost(ln(total / (if (count > 0) count.toDouble() else 0.5)))
-        val words = entries.map { QuickBinContent.Word(it.text, cost(it.count), it.flags) }
-        val ids = HashMap<String, Int>(entries.size * 2)
-        entries.forEachIndexed { i, e -> ids[e.text] = i }
+        for (id in 0 until lexicon.size) {
+            var flags = 0
+            if (lexicon.isChar[id]) {
+                val c = table.getValue(lexicon.texts[id])
+                flags = QuickFormat.WORD_FLAG_CHAR
+                if (c.hkCommon) flags = flags or QuickFormat.WORD_FLAG_HK_COMMON
+                if (c.freq == 0L) flags = flags or QuickFormat.WORD_FLAG_NO_COUNT
+            }
+            ids[lexicon.texts[id]] = words.size
+            words.add(QuickBinContent.Word(lexicon.texts[id], lexicon.cost(id), flags))
+        }
 
         val codeLists = LinkedHashMap<QuickVariant, Map<String, IntArray>>()
         for (variant in QuickVariant.values()) {
@@ -137,20 +149,34 @@ object StageB {
             ids[it] ?: throw IllegalArgumentException("particles.txt: '$it' is neither a character of quick-table.tsv nor a word of zh-words.tsv")
         }.toIntArray()
 
+        // Bigrams: a pair is stored when its cost is below what the decoder charges without it.
+        val backoffCost = QuickFormat.quantizeCost(params.backoff)
+        val bigrams = ArrayList<QuickBinContent.Bigram>(inputs.bigrams.pairs.size)
+        var withoutGain = 0
+        for (p in inputs.bigrams.pairs) {
+            val right = lexicon.id(p.right)
+            require(right >= 0) { "${BigramFile.NAME}: '${p.right}' is neither a character of quick-table.tsv nor a word of zh-words.tsv" }
+            val left = ids[p.left] ?: throw IllegalArgumentException("${BigramFile.NAME}: '${p.left}' is neither a character of quick-table.tsv nor a word of zh-words.tsv")
+            val total = inputs.bigrams.leftTotals[p.left] ?: throw IllegalArgumentException("${BigramFile.NAME}: no total row for ${p.left}")
+            val cost = BigramCosts.storedCost(p.units, total, lexicon.probability(right), params, lexicon.cost(right))
+            if (cost == BigramCosts.NO_GAIN) { withoutGain++; continue }
+            bigrams.add(QuickBinContent.Bigram(left, ids.getValue(p.right), cost))
+        }
+
         val content = QuickBinContent(
             words = words,
             codeLists = codeLists,
             phrases = phrases,
-            bigrams = emptyList(), // M4 fills this from zh-bigrams.tsv.gz
+            bigrams = bigrams,
             english = english.values.toList(),
             zhToEnCost = QuickFormat.quantizeCost(params.zhToEn),
             enToZhCost = QuickFormat.quantizeCost(params.enToZh),
-            backoffCost = QuickFormat.quantizeCost(params.backoff),
-            unknownCost = cost(0),
+            backoffCost = backoffCost,
+            unknownCost = lexicon.unknownCost,
             particles = particles,
             sourcesLockHash = inputs.sourcesLockHash,
         )
-        return Compiled(content, skipped)
+        return Compiled(content, skipped, withoutGain)
     }
 
     fun build(inputs: StageBInputs, params: ModelParams = ModelParams()): StageBResult {
@@ -158,7 +184,7 @@ object StageB {
         val bytes = QuickBinWriter.write(compiled.content)
         val model = StaticModel.open(ByteBuffer.wrap(bytes))
         val failures = SelfCheck.run(model) + SelfCheck.benchmarkGate(model, inputs)
-        return StageBResult(bytes, Stats.render(inputs, model, compiled.skippedLongKeys, failures), failures)
+        return StageBResult(bytes, Stats.render(inputs, model, compiled.skippedLongKeys, failures, compiled.bigramsWithoutGain), failures)
     }
 
     fun readInputs(dataDir: File, benchDir: File? = null): StageBInputs {
@@ -177,6 +203,7 @@ object StageB {
             particles = Intermediates.parseParticles(text(Intermediates.PARTICLES)),
             sourcesLockHash = SourcesLock.read(File(dataDir, SourcesLock.FILE_NAME)).hash(),
             bench = bench,
+            bigrams = BigramFile.parse(File(dataDir, BigramFile.NAME).readBytes()),
         )
     }
 

@@ -217,9 +217,9 @@ class QuickDecoderTest {
         val labels = list.labels()
         assertEquals("你好嗎hello/11", labels[0])
         assertEquals(Candidate.Kind.WHOLE_RUN, list[0].kind)
-        // Up to three whole-run readings, all different.
+        // Up to Tuning.wholeRunReadings whole-run readings, all different.
         val whole = list.filter { it.kind == Candidate.Kind.WHOLE_RUN }
-        assertTrue(whole.size in 1..3)
+        assertTrue(whole.size in 1..e.decoder.tuning.wholeRunReadings)
         // Prefixes at the word boundaries of the best reading, longest first, then dictionary words.
         val prefixes = list.filter { it.kind == Candidate.Kind.PREFIX }.labels()
         assertEquals(listOf("你好嗎/6", "你好/4"), prefixes)

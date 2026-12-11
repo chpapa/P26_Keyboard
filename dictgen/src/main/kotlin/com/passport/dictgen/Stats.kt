@@ -11,7 +11,7 @@ object Stats {
     private const val COMMON = 3000
     private const val PAGE = 9
 
-    fun render(inputs: StageBInputs, model: StaticModel, skippedLongKeys: Int, failures: List<String>): String {
+    fun render(inputs: StageBInputs, model: StaticModel, skippedLongKeys: Int, failures: List<String>, bigramsWithoutGain: Int = 0): String {
         val sb = StringBuilder()
         fun line(s: String = "") { sb.append(s).append('\n') }
         fun pct(part: Double, whole: Double) = if (whole <= 0) "n/a" else "%.1f%%".format(java.util.Locale.ROOT, 100.0 * part / whole)
@@ -151,7 +151,41 @@ object Stats {
         }
         line("rows in the file: ${model.phraseRowCount}  (both variants: $both, cj3 only: $only3, cj5 only: $only5)")
         line("words without a phrase row in some variant (key longer than ${QuickFormat.MAX_KEY_LETTERS} letters): $skippedLongKeys")
-        line("bigram pairs: ${model.bigramCount} (the section is filled in M4)")
+        line()
+
+        line("Bigrams")
+        line("-------")
+        val pairs = inputs.bigrams.pairs
+        line("pairs in ${BigramFile.NAME}: ${pairs.size}; stored: ${model.bigramCount};" +
+            " not stored, cost not below backoff + unigram: $bigramsWithoutGain")
+        if (model.bigramCount > 0) {
+            var english = 0
+            var gainSum = 0L
+            var costSum = 0L
+            var maxed = 0
+            val gainBuckets = IntArray(6) // <1, 1-2, 2-3, 3-4, 4-6, 6+ nats
+            val lefts = HashSet<String>()
+            for (p in pairs) {
+                val right = model.wordId(p.right)
+                val cost = model.bigramCost(model.wordId(p.left), right)
+                if (cost == QuickFormat.NOT_FOUND) continue
+                lefts.add(p.left)
+                if (p.left == CorpusTokenizer.EN_CLASS) english++
+                val gain = model.backoffCost + model.unigramCost(right) - cost
+                gainSum += gain
+                costSum += cost
+                if (cost == QuickFormat.MAX_COST) maxed++
+                val nats = gain / QuickFormat.COST_SCALE
+                gainBuckets[when { nats < 1 -> 0; nats < 2 -> 1; nats < 3 -> 2; nats < 4 -> 3; nats < 6 -> 4; else -> 5 }]++
+            }
+            val n = model.bigramCount.toDouble()
+            line("distinct left words: ${lefts.size}; pairs with ${CorpusTokenizer.EN_CLASS} on the left: $english (${pct(english.toDouble(), n)})")
+            line("cost: one byte, 1/${QuickFormat.COST_SCALE} nat; average %.2f nats; at the maximum (${QuickFormat.MAX_COST}): $maxed"
+                .format(java.util.Locale.ROOT, costSum / n / QuickFormat.COST_SCALE))
+            line("gain over backoff + unigram: average %.2f nats; pairs by gain in nats: <1: ${gainBuckets[0]}, 1-2: ${gainBuckets[1]}, 2-3: ${gainBuckets[2]}, 3-4: ${gainBuckets[3]}, 4-6: ${gainBuckets[4]}, 6+: ${gainBuckets[5]}"
+                .format(java.util.Locale.ROOT, gainSum / n / QuickFormat.COST_SCALE))
+            line("BIGO + BIGR: ${model.sectionLength("BIGO") + model.sectionLength("BIGR")} bytes")
+        }
         line()
 
         line("English")

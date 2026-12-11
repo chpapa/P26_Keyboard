@@ -95,30 +95,57 @@ class SourceFetcher(
             val local = repoFiles[entry.url] ?: throw IllegalStateException("no local path given for ${entry.url}")
             local.readBytes()
         } else {
-            require(entry.url.startsWith("https://")) { "sources.lock: only https and repo: URLs are allowed: ${entry.url}" }
-            val cached = File(File(cacheDir, entry.id), entry.file)
-            if (!cached.isFile) {
-                log("download ${entry.url}")
-                cached.parentFile.mkdirs()
-                val tmp = File(cached.parentFile, cached.name + ".part")
-                tmp.writeBytes(download(entry.url))
-                check(tmp.renameTo(cached)) { "cannot move $tmp into place" }
-            }
-            cached.readBytes()
+            cached(entry).readBytes()
         }
-        val actual = sha256Hex(data)
-        if (actual != entry.sha256) {
-            if (!updateLock) {
-                throw IllegalStateException(
-                    "${entry.id}/${entry.file}: SHA-256 is $actual but sources.lock records ${entry.sha256}.\n" +
-                        "If the upstream file changed on purpose, review it (and its licence), then run again " +
-                        "with -PquickDataUpdateLock. A stale cache copy can simply be deleted.",
-                )
-            }
-            log("lock: ${entry.id}/${entry.file} sha256 ${entry.sha256} -> $actual")
-            newHashes[entry.id to entry.file] = actual
-        }
+        verify(entry, sha256Hex(data))
         return data
+    }
+
+    /**
+     * The verified cache copy of a large download, for reading as a stream. The file is hashed
+     * without being loaded into memory.
+     */
+    fun file(id: String, file: String): File {
+        val entry = lock.entry(id, file)
+        require(!entry.url.startsWith("repo:")) { "sources.lock: ${entry.id}/${entry.file} is a file of the repository" }
+        val cached = cached(entry)
+        val digest = MessageDigest.getInstance("SHA-256")
+        cached.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        verify(entry, digest.digest().joinToString("") { "%02x".format(it) })
+        return cached
+    }
+
+    private fun cached(entry: SourceEntry): File {
+        require(entry.url.startsWith("https://")) { "sources.lock: only https and repo: URLs are allowed: ${entry.url}" }
+        val cached = File(File(cacheDir, entry.id), entry.file)
+        if (!cached.isFile) {
+            log("download ${entry.url}")
+            cached.parentFile.mkdirs()
+            val tmp = File(cached.parentFile, cached.name + ".part")
+            tmp.writeBytes(download(entry.url))
+            check(tmp.renameTo(cached)) { "cannot move $tmp into place" }
+        }
+        return cached
+    }
+
+    private fun verify(entry: SourceEntry, actual: String) {
+        if (actual == entry.sha256) return
+        if (!updateLock) {
+            throw IllegalStateException(
+                "${entry.id}/${entry.file}: SHA-256 is $actual but sources.lock records ${entry.sha256}.\n" +
+                    "If the upstream file changed on purpose, review it (and its licence), then run again " +
+                    "with -PquickDataUpdateLock. A stale cache copy can simply be deleted.",
+            )
+        }
+        log("lock: ${entry.id}/${entry.file} sha256 ${entry.sha256} -> $actual")
+        newHashes[entry.id to entry.file] = actual
     }
 
     fun text(id: String, file: String): String = String(bytes(id, file), Charsets.UTF_8)
@@ -129,7 +156,9 @@ class SourceFetcher(
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(30))
                 .build()
-            val request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10)).GET().build()
+            // A plain anonymous GET; the generic User-Agent is there because some hosts refuse requests without one.
+            val request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(30))
+                .header("User-Agent", "Mozilla/5.0 (compatible; data-fetch)").GET().build()
             val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
             check(response.statusCode() == 200) { "GET $url: HTTP ${response.statusCode()}" }
             return response.body()

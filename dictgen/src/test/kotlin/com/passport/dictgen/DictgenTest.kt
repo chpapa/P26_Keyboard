@@ -689,4 +689,400 @@ class DictgenTest {
             QuickBinWriter.write(content(bigrams = listOf(QuickBinContent.Bigram(0, 1, 1), QuickBinContent.Bigram(0, 1, 2))))
         }
     }
+
+    // ---- M4: corpora, segmentation, bigram counts ----
+
+    @Test
+    fun fetcherVerifiesALargeFileWithoutLoadingIt() {
+        val dir = Files.createTempDirectory("dictgen-test").toFile()
+        try {
+            val cache = File(dir, "cache")
+            val lock = SourcesLock.parse("a\tbig.bin\thttps://example.invalid/big.bin\tpin\t${sha256Hex("payload".toByteArray())}\tCC0\n" +
+                "b\ttwo.txt\trepo:app/two.txt\tlocal\t${"0".repeat(64)}\tMIT\n")
+            var downloads = 0
+            val fetch = SourceFetcher(lock, cache, emptyMap(), updateLock = false, log = {}, download = { downloads++; "payload".toByteArray() })
+            assertEquals("payload", fetch.file("a", "big.bin").readText())
+            assertEquals("payload", fetch.file("a", "big.bin").readText())
+            assertEquals(1, downloads)
+            File(cache, "a/big.bin").writeText("tampered")
+            assertThrows<IllegalStateException> { fetch.file("a", "big.bin") }
+            assertThrows<IllegalArgumentException> { fetch.file("b", "two.txt") }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun cirrusParserKeepsArticleTextOnly() {
+        assertNull(CorpusParsers.cirrusArticleText("{\"index\":{\"_type\":\"_doc\",\"_id\":\"12\"}}"))
+        assertEquals("香港係一個城市。 Hong Kong",
+            CorpusParsers.cirrusArticleText("{\"title\":\"香港\",\"namespace\":0,\"content_model\":\"wikitext\",\"text\":\"香港係一個城市。 Hong Kong\",\"outgoing_link\":[\"a\",\"b\"],\"text_bytes\":22}"))
+        // Escapes, including a surrogate pair written as two \u escapes.
+        assertEquals("搭$lift\n", CorpusParsers.cirrusArticleText("{\"namespace\":0,\"text\":\"\\u642d\\ud860\\udee2\\n\"}"))
+        assertNull(CorpusParsers.cirrusArticleText("{\"namespace\":1,\"content_model\":\"wikitext\",\"text\":\"討論\"}"))
+        assertNull(CorpusParsers.cirrusArticleText("{\"namespace\":0,\"content_model\":\"javascript\",\"text\":\"var a\"}"))
+        assertNull(CorpusParsers.cirrusArticleText("{\"namespace\":0,\"content_model\":\"wikitext\",\"text\":\"\"}"))
+        assertNull(CorpusParsers.cirrusArticleText(""))
+    }
+
+    @Test
+    fun hkcancorParserReadsTheWordsOfEveryUtterance() {
+        val text = "<info>\n\t1-TN-107\n\tINFO-END\n</info>\n\t<sent>\n\t\t<sent_head>\n\t\t\tA:\n\t\t</sent_head>\n\t\t<sent_tag>\n" +
+            "\t\t\t陣間/t/zan6gaan1/\n\t\t\t去/v/heoi3/\n\t\t\t邊/r/bin1/\n\t\t\t？/w/VQ6/\n\t\t</sent_tag>\n\t\t<sent_tran>\n\n\t\t</sent_tran>\n\t</sent>\r\n" +
+            "\t<sent>\n\t\t<sent_tag>\n\t\t\t個/q/go3/\n\t\t\tproject/xn/project0/\n\t\t\tG二千/xnz/G0ji6cin1/\n\t\t</sent_tag>\n\t</sent>\n" +
+            "\t<sent>\n\t\t<sent_tag>\n\t\t</sent_tag>\n\t</sent>\n"
+        assertEquals(listOf(listOf("陣間", "去", "邊", "？"), listOf("個", "project", "G二千")), CorpusParsers.hkcancor(text))
+        assertEquals("個project G二千", BigramStage.utteranceText(listOf("個", "project", "G二千")))
+        assertEquals("陣間去邊？", BigramStage.utteranceText(listOf("陣間", "去", "邊", "？")))
+    }
+
+    @Test
+    fun sentenceFileParsersSkipHeadersAndBlankLines() {
+        assertEquals(listOf("A餐係咩嚟", "你好"), CorpusParsers.commonVoice("﻿A餐係咩嚟\r\n\n  你好  \n"))
+        val csv = "id,episode_id,file_name,audio_duration,transcription\nsg_001_001,001,001/001_001.opus,7.550,各位朋友，你好。\n" +
+            "sg_001_002,001,001/001_002.opus,6.712,\"佢話：\"\"好\"\", 係\"\nsg_001_003,001,001/001_003.opus,1.0,\n"
+        assertEquals(listOf("各位朋友，你好。", "佢話：\"好\", 係"), CorpusParsers.zoengjyutgaai(csv))
+        assertThrows<IllegalArgumentException> { CorpusParsers.zoengjyutgaai("id,text\n1,你好\n") }
+    }
+
+    private fun bigramLexicon(extraWords: List<WordRow> = emptyList()) = Lexicon(
+        chars = listOf(
+            CharRow("你", listOf("of"), listOf("of"), 900, "h"),
+            CharRow("好", listOf("vd"), listOf("vd"), 800, "h"),
+            CharRow("嗎", listOf("rf"), listOf("rf"), 200, "h"),
+            CharRow("喺", listOf("rf"), listOf("rf"), 700, "-"),
+            CharRow("我", listOf("hi"), listOf("hi"), 950, "h"),
+            CharRow("係", listOf("of"), listOf("of"), 1000, "h"),
+            CharRow("咗", listOf("rm"), listOf("rm"), 600, "-"),
+            CharRow("枱", listOf("dr"), listOf("dr"), 50, "-"),
+            CharRow("日", listOf("a"), listOf("a"), 500, "h"),
+            CharRow("今", listOf("oin"), listOf("on"), 300, "h").copy(cj3 = listOf("on")),
+            CharRow("搭", listOf("qr"), listOf("qr"), 100, "h"),
+            CharRow(lift, listOf("jt"), listOf("jt"), 0, "uf"),
+        ),
+        words = listOf(WordRow("你好", 400), WordRow("你好嗎", 60), WordRow("今日", 300), WordRow("搭$lift", 5)) + extraWords,
+    )
+
+    @Test
+    fun lexiconHasOneIdSpaceInTextOrderWithStageBCosts() {
+        val lexicon = bigramLexicon()
+        assertEquals(lexicon.texts.sorted(), lexicon.texts.toList())
+        assertEquals(12 + 4, lexicon.size)
+        assertTrue(lexicon.isChar[lexicon.id("你")] && !lexicon.isChar[lexicon.id("你好")])
+        assertEquals(-1, lexicon.id("冇"))
+        assertTrue(lexicon.cost(lexicon.id("係")) < lexicon.cost(lexicon.id("枱")))
+        // A character without a frequency sits at the floor.
+        assertEquals(lexicon.unknownCost, lexicon.cost(lexicon.id(lift)))
+        assertThrows<IllegalArgumentException> { Lexicon(lexicon.chars, listOf(WordRow("你", 1))) }
+    }
+
+    @Test
+    fun segmenterTakesTheCheapestSplit() {
+        val lexicon = bigramLexicon()
+        val segmenter = Segmenter(lexicon)
+        fun split(text: String): List<String> {
+            val out = IntList()
+            segmenter.segment(text, 0, text.length, out)
+            return out.toList().map { lexicon.texts[it] }
+        }
+        // A word is cheaper than its characters; the longest match is not forced.
+        assertEquals(listOf("你好嗎"), split("你好嗎"))
+        assertEquals(listOf("我", "係", "你好"), split("我係你好"))
+        assertEquals(listOf("今日", "你好", "喺"), split("今日你好喺"))
+        assertEquals(listOf("好", "你"), split("好你"))
+        // Characters outside the BMP are one unit; the word with one is found.
+        assertEquals(listOf("我", "搭$lift", lift), split("我搭$lift$lift"))
+        // With a rare word, the frequent characters win.
+        val rare = Lexicon(lexicon.chars, lexicon.words.filter { it.word != "你好" } + WordRow("你好", 1))
+        val out = IntList()
+        Segmenter(rare).segment("你好", 0, 2, out)
+        assertEquals(listOf("你", "好"), out.toList().map { rare.texts[it] })
+    }
+
+    @Test
+    fun tokenizerBuildsChainsWithTheEnglishClass() {
+        val t = CorpusTokenizer(bigramLexicon())
+        // Punctuation ends a chain; one space does not; digits alone do; a character outside the table does.
+        assertEquals("我 <en> 咗 枱 | <en> 你好 | 你 | 好 <en>", t.describe("我book咗枱，Hello 你好 123你冇好MP3"))
+        assertEquals("我 | 你", t.describe("我  你"))
+        assertEquals("<en> <en> 我", t.describe("New York我"))
+        // Word boundaries given by the corpus are kept, and the chain goes on.
+        assertEquals("你 好 嗎", t.describe("你${CorpusTokenizer.WORD_BREAK}好${CorpusTokenizer.WORD_BREAK}嗎"))
+        assertEquals("你好嗎", t.describe("你好嗎"))
+        assertEquals("", t.describe("，。 12 ！"))
+    }
+
+    @Test
+    fun bigramCountsUseTheSourceWeightAndTheEnglishClassOnTheLeftOnly() {
+        val lexicon = bigramLexicon()
+        val tokenizer = CorpusTokenizer(lexicon)
+        val counts = BigramCounts(lexicon, tokenizer, BigramParams(dedupeChainTokens = 3))
+        val chat = counts.source("chat", 20)
+        val wiki = counts.source("wiki", 2)
+        fun id(s: String) = if (s == "<en>") tokenizer.enToken else lexicon.id(s)
+        counts.addLine("我book咗枱", chat)
+        counts.addLine("我book咗枱，我係", wiki, dedupe = true, englishClass = false)
+        assertEquals(20L + 2, counts.pairs.units(id("咗"), id("枱")))
+        assertEquals(2, counts.pairs.occurrences(id("咗"), id("枱")))
+        // <en> 咗 is counted for the chat source only; nothing is counted with <en> on the right.
+        assertEquals(20L, counts.pairs.units(id("<en>"), id("咗")))
+        assertEquals(0L, counts.pairs.units(id("我"), id("<en>")))
+        assertEquals(2L, counts.pairs.units(id("我"), id("係")))
+        assertEquals(20L, counts.leftUnits[id("<en>")])
+        assertEquals(22L, counts.leftUnits[id("咗")])
+        assertEquals(1L, chat.englishPairOccurrences)
+        assertEquals(0L, wiki.englishPairOccurrences)
+        // A long chain seen before is counted once in a deduplicated source; short chains always count.
+        counts.addLine("我book咗枱。我係", wiki, dedupe = true, englishClass = false)
+        assertEquals(22L, counts.pairs.units(id("咗"), id("枱")))
+        assertEquals(4L, counts.pairs.units(id("我"), id("係")))
+        assertEquals(1L, wiki.repeatedChains)
+        assertEquals(3, counts.pairs.size)
+        assertEquals(counts.pairs.sortedKeys().toList(), counts.pairs.sortedKeys().sorted())
+    }
+
+    @Test
+    fun pairCounterGrowsAndKeepsItsCounts() {
+        val counter = PairCounter(4)
+        for (round in 1..3) for (left in 0 until 300) for (right in 0 until 20) counter.add(left, right, right + 1)
+        assertEquals(6000, counter.size)
+        assertEquals(3L * 8, counter.units(299, 7))
+        assertEquals(3, counter.occurrences(0, 0))
+        assertEquals(0L, counter.units(300, 0))
+        val keys = counter.sortedKeys()
+        assertEquals(0, PairCounter.left(keys[0]))
+        assertEquals(19, PairCounter.right(keys[19]))
+        assertEquals(299, PairCounter.left(keys.last()))
+    }
+
+    @Test
+    fun pruningKeepsFirstThePairsThatChangeTheFirstCandidate() {
+        val lexicon = bigramLexicon()
+        val tokenizer = CorpusTokenizer(lexicon)
+        val model = ModelParams()
+        fun counts(): BigramCounts {
+            val c = BigramCounts(lexicon, tokenizer, BigramParams())
+            val s = c.source("fixture", 2)
+            // 喺 is the first candidate of "rf" by frequency; after 好 the corpus says 嗎.
+            repeat(5) { c.addLine("好嗎", s) }
+            // Unambiguous keys, with far more occurrences.
+            repeat(60) { c.addLine("我好", s) }
+            repeat(40) { c.addLine("我日", s) }
+            // Seen once: never a candidate.
+            c.addLine("日枱", s)
+            return c
+        }
+        fun kept(params: BigramParams) = BigramPruner.prune(lexicon, counts(), tokenizer.enToken, params, model).table
+        val all = kept(BigramParams())
+        assertEquals(setOf("好" to "嗎", "我" to "好", "我" to "日"), all.pairs.map { it.left to it.right }.toSet())
+        assertEquals(mapOf("好" to 10L, "我" to 200L), all.leftTotals)
+        assertEquals(10L, all.pairs.single { it.right == "嗎" }.units)
+        // With room for one pair, the pair that changes the first candidate wins over the larger counts...
+        assertEquals(listOf(BigramRow("好", "嗎", 10)), kept(BigramParams(maxPairs = 1, ambiguityShare = 1.0)).pairs)
+        // ...unless that pass has no budget.
+        assertEquals(listOf(BigramRow("我", "好", 120)), kept(BigramParams(maxPairs = 1, ambiguityShare = 0.0)).pairs)
+        // Thresholds: occurrences and units.
+        assertEquals(setOf("好", "日"), kept(BigramParams(minOccurrences = 6)).pairs.map { it.right }.toSet())
+        assertEquals(setOf("好", "日"), kept(BigramParams(minUnits = 11)).pairs.map { it.right }.toSet())
+    }
+
+    @Test
+    fun pruningKeepsTheWinnerOfAGroupWithAnyOfItsPairs() {
+        val lexicon = bigramLexicon()
+        val tokenizer = CorpusTokenizer(lexicon)
+        val c = BigramCounts(lexicon, tokenizer, BigramParams())
+        val s = c.source("fixture", 2)
+        // After 我 both readings of "rf" are frequent; 喺 (the unigram first) stays first.
+        repeat(300) { c.addLine("我喺", s) }
+        repeat(200) { c.addLine("我嗎", s) }
+        repeat(2) { c.addLine("好日", s) }
+        val table = BigramPruner.prune(lexicon, c, tokenizer.enToken, BigramParams(maxPairs = 2, ambiguityShare = 0.0), ModelParams()).table
+        // 我嗎 has the larger gain x units (嗎 is rarer), but storing it alone would put 嗎 first after 我.
+        val pairs = table.pairs.map { it.left + it.right }.toSet()
+        assertTrue(pairs.toString(), "我喺" in pairs)
+        assertEquals(2, pairs.size)
+    }
+
+    @Test
+    fun bigramCostFallsWithTheCountAndIsDroppedWithoutGain() {
+        val model = ModelParams()
+        val frequent = BigramCosts.cost(500, 1000, 0.001, model)
+        val rare = BigramCosts.cost(5, 1000, 0.001, model)
+        assertTrue(frequent < rare)
+        // -ln(0.5) plus the discount, in 1/8 nat.
+        assertEquals(QuickFormat.quantizeCost(-Math.log((500 + model.bigramPrior * 0.001) / (1000 + model.bigramPrior)) + model.bigramDiscount), frequent)
+        val unigram = QuickFormat.quantizeCost(-Math.log(0.001))
+        assertEquals(frequent, BigramCosts.storedCost(500, 1000, 0.001, model, unigram))
+        // Seen less often than the unigram model expects: not stored.
+        assertEquals(BigramCosts.NO_GAIN, BigramCosts.storedCost(1, 1_000_000, 0.001, model, unigram))
+    }
+
+    @Test
+    fun heldOutCasesAreOneRunOfKeys() {
+        val lexicon = bigramLexicon()
+        val tokenizer = CorpusTokenizer(lexicon)
+        val codes = lexicon.chars.associate { it.char to it.cj3[0].length }
+        val heldOut = HeldOut(tokenizer, { codes.getValue(it) })
+        assertEquals(HeldOutCase("{我今日}book{咗枱}", "我今日book咗枱", "t,mixed"), heldOut.caseOf("好，我今日book咗枱。你好", "t"))
+        // The longest stretch wins; too short a line gives nothing; English alone is not a case.
+        assertEquals(HeldOutCase("{你好嗎我係你}", "你好嗎我係你", "t"), heldOut.caseOf("我係你好？你好嗎我係你！", "t"))
+        assertNull(heldOut.caseOf("你好，我係", "t"))
+        assertNull(heldOut.caseOf("hello world again and again", "t"))
+        assertNull(heldOut.caseOf("你" + "好".repeat(30), "t"))
+        // The template types the expected text in the benchmark's own format.
+        val case = heldOut.caseOf("我今日book咗枱", "t")!!
+        val parsed = com.passport.quickcore.bench.BenchCases.parse("heldout", HeldOutFile.render(listOf("h"), listOf(case)))
+        val table = com.passport.quickcore.bench.CodeTable(QuickVariant.CJ3, lexicon.chars.associate { it.char to it.cj3[0] }, emptyMap())
+        assertEquals("hionabookrmdr", com.passport.quickcore.bench.BenchCases.encode(parsed.single(), table).raw)
+        // The split depends on the text alone.
+        assertEquals(heldOut.isReserved("你好嗎"), HeldOut(tokenizer, { 2 }).isReserved("你好嗎"))
+        assertEquals(HeldOut.hash("你好"), HeldOut.hash("你好"))
+        assertFalse(HeldOut.hash("你好") == HeldOut.hash("好你"))
+    }
+
+    @Test
+    fun heldOutLinesAreReservedBeforeCountingAndNeverCounted() {
+        val lexicon = bigramLexicon()
+        val t2hk = T2Hk(emptyMap(), emptyMap())
+        val params = BigramParams(heldOutModulus = 4, minOccurrences = 1, minUnits = 1, minGain = 1)
+        val probe = HeldOut(CorpusTokenizer(lexicon), { 2 }, params.heldOutModulus)
+        // Sentences built from a few pieces; about a quarter is reserved.
+        val pieces = listOf("我係", "你好", "今日", "好", "喺", "你", "咗", "搭$lift")
+        val sentences = ArrayList<String>()
+        for (a in pieces) for (b in pieces) for (c in pieces) sentences.add("$a$b$c${a}日，$c")
+        val utterances = sentences.map { s -> s.dropLast(2).map { it.toString() }.filter { !it[0].isSurrogate() } + listOf("。") }
+        val counted = ArrayList<String>()
+        val reserved = ArrayList<String>()
+        val corpus = CorpusInputs(
+            wikipedia = sequenceOf("我係你好", "今日好"),
+            hkcancor = utterances,
+            commonVoice = sentences + sentences.take(10),
+            commonVoiceExtra = sentences.takeLast(40) + listOf("我今日喺你好"),
+            zoengjyutgaai = listOf("你好嗎"),
+        )
+        val result = BigramStage.build(corpus, lexicon, t2hk, params, ModelParams(), { counted.add(it) }, { reserved.add(it) })
+        assertTrue(reserved.size > 50)
+        assertTrue(counted.size > 300)
+        assertTrue(reserved.all { probe.isReserved(it) })
+        assertTrue(counted.none { probe.isReserved(it) })
+        assertEquals(emptySet<String>(), counted.toSet() intersect reserved.toSet())
+        // Every case comes from a reserved line, and none of them is a counted line.
+        assertTrue(result.heldOut.isNotEmpty())
+        assertEquals(result.heldOut.size, result.heldOut.map { it.template }.toSet().size)
+        for (case in result.heldOut) {
+            assertTrue(case.expected, reserved.any { it.contains(case.expected) })
+            assertFalse(case.expected, case.expected in counted)
+            assertTrue(case.tags.startsWith("heldout,"))
+        }
+        assertTrue(result.heldOut.any { it.tags == BigramStage.TAG_COMMON_VOICE } && result.heldOut.any { it.tags == BigramStage.TAG_HKCANCOR })
+        assertTrue(result.report.contains("held out (1 line in 4"))
+
+        // A pair that only a reserved line has is not in the counts; the same pair in a counted line is.
+        val marker = (1..200).map { "枱枱" + "我".repeat(it) }.first { probe.isReserved(it) }
+        val open = (1..200).map { "枱枱" + "我".repeat(it) }.first { !probe.isReserved(it) }
+        fun pairs(line: String) = BigramStage.build(CorpusInputs(emptySequence(), emptyList(), listOf(line, line), emptyList(), listOf("你好嗎")), lexicon, t2hk, params)
+            .table.pairs.map { it.left + it.right }
+        assertFalse("枱枱" in pairs(marker))
+        assertTrue("枱枱" in pairs(open))
+    }
+
+    @Test
+    fun bigramFileRoundTripsWithAFixedGzipHeader() {
+        val table = BigramTable(
+            listOf(BigramRow("你好", "嗎", 50), BigramRow("<en>", "咗", 30), BigramRow("搭$lift", "好", 7)),
+            mapOf("你好" to 100L, "<en>" to 60L, "搭$lift" to 7L),
+        )
+        val bytes = BigramFile.render(listOf("licence line"), table)
+        assertArrayEquals(bytes, BigramFile.render(listOf("licence line"), BigramTable(table.pairs.reversed(), table.leftTotals)))
+        // Magic, deflate, no flags, modification time 0, no extra flags worth reading, unknown system.
+        assertArrayEquals(byteArrayOf(0x1f, 0x8b.toByte(), 8, 0, 0, 0, 0, 0), bytes.copyOf(8))
+        assertEquals(0xff.toByte(), bytes[9])
+        val text = String(java.util.zip.GZIPInputStream(bytes.inputStream()).readBytes(), Charsets.UTF_8)
+        assertTrue(text.startsWith("# licence line\n# columns: w1\tw2\tcount\n"))
+        assertTrue(text.contains("\n<en>\t*\t60\n") && text.contains("\n你好\t嗎\t50\n"))
+        val back = BigramFile.parse(bytes)
+        assertEquals(table.pairs.sortedWith(compareBy({ it.left }, { it.right })), back.pairs)
+        assertEquals(table.leftTotals, back.leftTotals)
+        assertEquals(0, BigramFile.parse(BigramFile.gzip("# only a header\n".toByteArray())).pairs.size)
+        assertThrows<IllegalArgumentException> { BigramFile.parseText("你好\t嗎\t50\n") } // no total
+        assertThrows<IllegalArgumentException> { BigramFile.parseText("你好\t*\t10\n你好\t嗎\t50\n") } // more than the total
+        assertThrows<IllegalArgumentException> { BigramFile.parseText("你好\t*\t99\n你好\t嗎\t5\n你好\t嗎\t5\n") }
+        assertThrows<IllegalArgumentException> { BigramFile.parseText("你好\t*\t99\n你好\t嗎\n") }
+    }
+
+    private fun stageBInputsWithBigrams(table: BigramTable): StageBInputs {
+        val base = stageBInputs()
+        return StageBInputs(base.chars, base.words, base.english, base.enHk, base.particles, base.sourcesLockHash, bigrams = table)
+    }
+
+    @Test
+    fun stageBWritesBigramsThatReadBackThroughStaticModel() {
+        val table = BigramTable(
+            listOf(BigramRow("你好", "嗎", 50), BigramRow("<en>", "咗", 30), BigramRow("好", "日", 1), BigramRow("我", "喺", 400)),
+            mapOf("你好" to 100L, "<en>" to 60L, "好" to 1_000_000L, "我" to 1000L),
+        )
+        val result = StageB.build(stageBInputsWithBigrams(table))
+        assertEquals(emptyList<String>(), result.failures)
+        val m = StaticModel.open(ByteBuffer.wrap(result.bytes))
+        assertTrue(m.hasBigrams)
+        // The class token is one more word, the first in text order; no key types it.
+        assertEquals(12 + 5 + 1, m.wordCount)
+        assertEquals(0, m.wordId("<en>"))
+        assertEquals(QuickFormat.WORD_FLAG_NO_COUNT, m.wordFlags(0))
+        assertEquals(listOf("你", "佣", "煲"), m.texts(m.chars(QuickVariant.CJ3, "of")))
+        assertEquals(listOf("你好", "佣好"), m.texts(m.phrases(QuickVariant.CJ3, "ofvd")))
+
+        // 好 日 was seen less often than the unigram model expects: not stored.
+        assertEquals(3, m.bigramCount)
+        fun cost(left: String, right: String) = m.bigramCost(m.wordId(left), m.wordId(right))
+        assertEquals(QuickFormat.NOT_FOUND, cost("好", "日"))
+        assertEquals(QuickFormat.NOT_FOUND, cost("嗎", "你好"))
+        val lexicon = Lexicon(stageBInputs().chars, stageBInputs().words)
+        val params = ModelParams()
+        for (p in table.pairs.filter { it.right != "日" }) {
+            val right = lexicon.id(p.right)
+            val expected = BigramCosts.cost(p.units, table.leftTotals.getValue(p.left), lexicon.probability(right), params)
+            assertEquals(p.toString(), expected, cost(p.left, p.right))
+            assertTrue(p.toString(), expected < m.backoffCost + m.unigramCost(m.wordId(p.right)))
+        }
+        assertTrue(result.stats.contains("pairs in zh-bigrams.tsv.gz: 4; stored: 3; not stored, cost not below backoff + unigram: 1"))
+        assertTrue(result.stats.contains("pairs with <en> on the left: 1"))
+
+        // The decoder uses them: after 我, 喺 comes before 嗎... which it does by frequency too; after 你好 the pair puts 嗎 first.
+        val engine = com.passport.quickcore.QuickEngine(m, QuickVariant.CJ3)
+        assertEquals("喺", engine.candidates("rf", null).first().text)
+        assertEquals("嗎", engine.candidates("rf", "你好").first().text)
+
+        // Deterministic, and the same vocabulary costs as without bigrams.
+        assertArrayEquals(result.bytes, StageB.build(stageBInputsWithBigrams(table)).bytes)
+        val plain = StaticModel.open(ByteBuffer.wrap(StageB.build(stageBInputs()).bytes))
+        assertEquals(plain.unigramCost(plain.wordId("你好")), m.unigramCost(m.wordId("你好")))
+        assertEquals(-1, plain.wordId("<en>"))
+
+        // Without <en> rows there is no class token.
+        val noEnglish = StaticModel.open(ByteBuffer.wrap(StageB.build(stageBInputsWithBigrams(BigramTable(listOf(BigramRow("你好", "嗎", 50)), mapOf("你好" to 100L)))).bytes))
+        assertEquals(12 + 5, noEnglish.wordCount)
+        assertEquals(1, noEnglish.bigramCount)
+
+        // A word that the vocabulary does not have is an error, on either side.
+        assertThrows<IllegalArgumentException> { StageB.compile(stageBInputsWithBigrams(BigramTable(listOf(BigramRow("你好", "冇", 5)), mapOf("你好" to 9L)))) }
+        assertThrows<IllegalArgumentException> { StageB.compile(stageBInputsWithBigrams(BigramTable(listOf(BigramRow("冇", "你好", 5)), mapOf("冇" to 9L)))) }
+        assertThrows<IllegalArgumentException> { StageB.compile(stageBInputsWithBigrams(BigramTable(listOf(BigramRow("你好", "<en>", 5)), mapOf("你好" to 9L)))) }
+    }
+
+    @Test
+    fun theEnglishClassPairIsUsedAfterAnEnglishWord() {
+        // ok + rm: 咗 after an English word, through the <en> pair.
+        val with = StaticModel.open(ByteBuffer.wrap(StageB.build(stageBInputsWithBigrams(BigramTable(listOf(BigramRow("<en>", "咗", 50)), mapOf("<en>" to 60L)))).bytes))
+        val without = StaticModel.open(ByteBuffer.wrap(StageB.build(stageBInputs()).bytes))
+        fun cost(model: StaticModel): Int {
+            val decoder = com.passport.quickcore.QuickDecoder(model, QuickVariant.CJ3)
+            decoder.update("okrm", null)
+            val best = decoder.best(4)!!
+            assertEquals("OK咗", best.text)
+            return best.cost
+        }
+        assertTrue(cost(with) < cost(without))
+    }
 }
+

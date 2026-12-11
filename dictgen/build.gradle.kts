@@ -34,14 +34,16 @@ val reportsDir = layout.buildDirectory.dir("reports/dictgen")
 val quickBenchDir = quickDataDir.dir("bench")
 
 // Stage A: run by a maintainer when the upstream sources change. Needs the network unless every
-// pinned file is already in the cache. Rewrites the text intermediates under data/quick/.
+// pinned file is already in the cache, and the bzip2 program for the Wikipedia dump. Rewrites the text
+// intermediates under data/quick/ (tables, word list, bigram counts) and data/quick/bench/heldout.tsv.
 //   ./gradlew :dictgen:prepareQuickData [-PquickDataCache=<dir>] [-PquickDataUpdateLock]
 tasks.register<JavaExec>("prepareQuickData") {
     group = "quick data"
     description = "Downloads the pinned sources, verifies them against data/quick/sources.lock and rewrites the intermediates in data/quick/."
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("com.passport.dictgen.MainKt")
-    maxHeapSize = "2g"
+    // The bigram step holds the pair counts of the whole Wikipedia dump in memory.
+    maxHeapSize = "4g"
     val cache = providers.gradleProperty("quickDataCache")
         .orElse(System.getProperty("user.home") + "/.cache/p26-quickdata")
     val updateLock = providers.gradleProperty("quickDataUpdateLock").isPresent
@@ -72,7 +74,7 @@ tasks.register<JavaExec>("compileQuickData") {
     val stats = reportsDir.map { it.file("stats.txt") }
     inputs.files(
         listOf(
-            "quick-table.tsv", "zh-words.tsv", "en-words.tsv", "en-hk.tsv", "particles.txt", "sources.lock",
+            "quick-table.tsv", "zh-words.tsv", "zh-bigrams.tsv.gz", "en-words.tsv", "en-hk.tsv", "particles.txt", "sources.lock",
         ).map { quickDataDir.file(it) },
     ).withPropertyName("quickData").withPathSensitivity(PathSensitivity.NAME_ONLY)
     val benchGate = !providers.gradleProperty("quickBenchUpdateBaseline").isPresent
