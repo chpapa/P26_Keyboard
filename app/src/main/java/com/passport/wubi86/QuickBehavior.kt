@@ -27,10 +27,21 @@ internal class QuickBehavior(
 
     private var policy = FieldPolicy.DIRECT
     private var undo: Undo? = null
+
+    /**
+     * The letter shown on key-down whose key is still held: its index in [raw], valid only while
+     * [raw] is still exactly [Held.raw]. Any other change to the letters (a pick, the composition
+     * ending) leaves the letter as it is and ends this.
+     */
+    private data class Held(val index: Int, val raw: String)
+    private var held: Held? = null
     private var leftContext: String? = null
     private val cursor = OwnCursor()
 
     val composing: Boolean get() = raw.isNotEmpty()
+
+    /** True when letters are shown on key-down: this field composes inline. */
+    val previewsLetters: Boolean get() = policy.compose
 
     fun onStartInput(policy: FieldPolicy, cursorPosition: Int?) {
         finish()
@@ -50,6 +61,7 @@ internal class QuickBehavior(
 
     fun letter(char: Char, uppercase: Boolean) {
         undo = null
+        held = null
         val typed = if (uppercase) char.uppercaseChar() else char.lowercaseChar()
         if (!policy.compose) {
             commitDirect(typed.toString())
@@ -57,6 +69,39 @@ internal class QuickBehavior(
         }
         if (raw.isEmpty()) leftContext = editor.textBeforeCursor(CONTEXT_LENGTH)
         setRaw(raw + typed)
+    }
+
+    /** A letter key went down: the letter is shown at once, in lower case, and counts as the next action. */
+    fun letterDown(char: Char) {
+        letter(char, uppercase = false)
+        if (policy.compose) held = Held(raw.lastIndex, raw)
+    }
+
+    /** The held letter reached the long-press time: it becomes a capital in place. */
+    fun heldLetterLong() = setHeldCase(uppercase = true)
+
+    /** The held letter's key was released, or another key went down: it gets its final case. */
+    fun heldLetterSettled(uppercase: Boolean) {
+        setHeldCase(uppercase)
+        held = null
+    }
+
+    /** The held letter's key-up was cancelled: the letter is taken away again. */
+    fun heldLetterCancelled() {
+        val current = currentHeld() ?: return
+        held = null
+        setRaw(raw.removeRange(current.index, current.index + 1))
+    }
+
+    private fun currentHeld(): Held? = held?.takeIf { it.raw == raw }
+
+    private fun setHeldCase(uppercase: Boolean) {
+        val current = currentHeld() ?: return
+        val letter = raw[current.index]
+        val cased = if (uppercase) letter.uppercaseChar() else letter.lowercaseChar()
+        if (cased == letter) return
+        setRaw(raw.substring(0, current.index) + cased + raw.substring(current.index + 1))
+        held = current.copy(raw = raw)
     }
 
     fun space() {
@@ -233,6 +278,7 @@ internal class QuickBehavior(
 
     private fun clear() {
         raw = ""
+        held = null
         candidates = emptyList()
         leftContext = null
     }

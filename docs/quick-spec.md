@@ -1,6 +1,6 @@
 # Hong Kong 速成 (Quick) + English profile — behaviour spec
 
-Spec version: **1.1.0** (first release of the profile, app version 2.1).
+Spec version: **1.2.0** (app version 2.1). 1.2.0: letters show on key-down and turn capital while held.
 This spec covers the 繁體中文（香港）profile only. Wubi, English, Japanese and Korean keep the rules in `PassportWubi86_Codex_Handoff.md`. The design record is `docs/research/05-implementation-plan.md`.
 
 ## 1. Model
@@ -17,7 +17,7 @@ This spec covers the 繁體中文（香港）profile only. Wubi, English, Japane
 | Input | `raw` empty | `raw` not empty |
 |---|---|---|
 | Letter, short press | starts composing | appended |
-| Letter, long press | starts composing with a capital | appended as a capital; the capital can only be read as English |
+| Letter, long press | starts composing; the letter turns capital in place once held for the long-press time | as for `raw` empty; the capital can only be read as English |
 | Space | a space | commits `raw` as typed, then a space |
 | Enter | the editor's Enter or action | commits `raw` as typed; no editor action |
 | Backspace | undoes the last pick if it was the very last action, else deletes in the field | undoes the last pick if it was the very last action, else drops the last letter |
@@ -31,6 +31,7 @@ This spec covers the 繁體中文（香港）profile only. Wubi, English, Japane
 | X layer | as in the handoff spec | not available: `x` is a letter |
 
 Details:
+- **Letter timing.** While letters compose inline, A–Y appear in lower case on key-down and the candidates update at once. If the key is still down when the long-press time (setting, 450 ms by default) passes, the letter turns capital in place and the candidates update again. The release adds nothing. If another key goes down first, the held letter keeps the case it shows, or becomes a capital if it was held past the long-press time. A cancelled key-up takes the letter away again; auto-repeat adds nothing. A pick, or the composition ending, while the key is held leaves the letter as it is; the release then adds nothing and does not count as an action, so Backspace can still undo the pick. Z appears on release, because Z + a key is the symbol layer; so does X, because at an empty `raw` it may become the X layer. Fields that do not compose, and English mode, type letters on release as before.
 - Z + Q…O with candidates showing but none at that position does nothing. With no candidates at all (for example while the data is loading), the chord commits `raw` and types the digit.
 - **Undo** is valid only for the action straight after a pick. Backspace then removes the committed text and restores the letters, including the letters still composing after a prefix pick. If the text before the cursor is no longer what was committed, Backspace is an ordinary Backspace.
 - English mode (after Z + Space) is the English mode of the other profiles, unchanged.

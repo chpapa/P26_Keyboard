@@ -619,4 +619,295 @@ class QuickSessionTest {
         assertEquals("of|", h.editor.display)
         assertEquals(emptyList<String>(), h.strip.texts)
     }
+
+    // ---- letters shown on key-down (spec 1.2.0) ----
+
+    private fun SessionHarness.cancelUp(keyCode: Int) =
+        session.onKeyUp(KeyInput(keyCode, now, canceled = true))
+
+    @Test
+    fun aLetterShowsOnKeyDownAndTurnsCapitalWhileStillHeld() {
+        val h = quick()
+        h.type("i")
+        h.down(KeyEvent.KEYCODE_P)
+        assertEquals("{ip}|", h.editor.display)
+        assertEquals(emptyList<String>(), h.strip.texts)
+        h.advance(449)
+        assertEquals("{ip}|", h.editor.display)
+        h.advance(1)
+        assertEquals("{iP}|", h.editor.display)
+        assertEquals(listOf("iPhone"), h.strip.texts)
+        h.up(KeyEvent.KEYCODE_P)
+        assertEquals("{iP}|", h.editor.display)
+        assertEquals(listOf("iPhone"), h.strip.texts)
+    }
+
+    @Test
+    fun aShortPressShowsTheLetterOnKeyDownAndAddsNothingOnRelease() {
+        val h = quick()
+        h.down(KeyEvent.KEYCODE_O)
+        assertEquals("{o}|", h.editor.display)
+        h.advance(40)
+        h.up(KeyEvent.KEYCODE_O)
+        assertEquals("{o}|", h.editor.display)
+        h.down(KeyEvent.KEYCODE_F)
+        assertEquals("{of}|", h.editor.display)
+        assertEquals(listOf("你", "煲", "仇"), h.strip.texts)
+        h.advance(40)
+        h.up(KeyEvent.KEYCODE_F)
+        h.advance(1_000)
+        assertEquals("{of}|", h.editor.display)
+    }
+
+    @Test
+    fun fastRolloverShowsEachLetterOnceInOrderInLowerCase() {
+        val h = quick()
+        h.down(KeyEvent.KEYCODE_O)
+        h.advance(30)
+        h.down(KeyEvent.KEYCODE_F)
+        assertEquals("{of}|", h.editor.display)
+        h.advance(30)
+        h.down(KeyEvent.KEYCODE_V)
+        assertEquals("{ofv}|", h.editor.display)
+        h.advance(20)
+        h.up(KeyEvent.KEYCODE_O)
+        h.up(KeyEvent.KEYCODE_V)
+        h.up(KeyEvent.KEYCODE_F)
+        assertEquals("{ofv}|", h.editor.display)
+        // The timers of all three presses pass without effect: every key is up.
+        h.advance(1_000)
+        assertEquals("{ofv}|", h.editor.display)
+    }
+
+    @Test
+    fun aStaleTimerDoesNotCapitaliseTheNextLetter() {
+        val h = quick()
+        h.tap(KeyEvent.KEYCODE_O) // down at 0, up at 40
+        h.down(KeyEvent.KEYCODE_F) // down at 100
+        h.advance(350) // O's timer comes due at 450, while F is held
+        assertEquals("{of}|", h.editor.display)
+        h.advance(99)
+        assertEquals("{of}|", h.editor.display)
+        h.advance(1) // F's own timer, at 550
+        assertEquals("{oF}|", h.editor.display)
+    }
+
+    @Test
+    fun autoRepeatOfAHeldLetterAddsNothing() {
+        val h = quick()
+        h.down(KeyEvent.KEYCODE_A)
+        h.advance(500)
+        h.down(KeyEvent.KEYCODE_A, repeatCount = 1)
+        h.advance(50)
+        h.down(KeyEvent.KEYCODE_A, repeatCount = 2)
+        assertEquals("{A}|", h.editor.display)
+        h.up(KeyEvent.KEYCODE_A)
+        assertEquals("{A}|", h.editor.display)
+    }
+
+    @Test
+    fun aCancelledKeyUpTakesTheLetterAwayAgain() {
+        val h = quick()
+        h.type("of")
+        h.down(KeyEvent.KEYCODE_V)
+        assertEquals("{ofv}|", h.editor.display)
+        h.advance(40)
+        assertTrue(h.cancelUp(KeyEvent.KEYCODE_V))
+        assertEquals("{of}|", h.editor.display)
+        assertEquals(listOf("你", "煲", "仇"), h.strip.texts)
+        h.advance(1_000)
+        assertEquals("{of}|", h.editor.display)
+
+        val alone = quick()
+        alone.down(KeyEvent.KEYCODE_O)
+        alone.cancelUp(KeyEvent.KEYCODE_O)
+        assertEquals("|", alone.editor.display)
+        assertEquals(emptyList<String>(), alone.strip.texts)
+    }
+
+    @Test
+    fun backspaceWhileALetterIsHeldRemovesThatLetter() {
+        val h = quick()
+        h.type("of")
+        h.down(KeyEvent.KEYCODE_V)
+        h.advance(30)
+        h.backspace()
+        assertEquals("{of}|", h.editor.display)
+        h.advance(1_000)
+        h.up(KeyEvent.KEYCODE_V)
+        assertEquals("{of}|", h.editor.display)
+    }
+
+    @Test
+    fun spaceWhileALetterIsHeldCommitsItOnce() {
+        val h = quick()
+        h.type("of")
+        h.down(KeyEvent.KEYCODE_V)
+        h.advance(30)
+        h.space()
+        assertEquals("ofv |", h.editor.display)
+        h.advance(1_000)
+        h.up(KeyEvent.KEYCODE_V)
+        assertEquals("ofv |", h.editor.display)
+    }
+
+    @Test
+    fun aZChordWhileALetterIsHeldCommitsItOnce() {
+        val h = quick()
+        h.type("hell")
+        h.down(KeyEvent.KEYCODE_O)
+        h.advance(30)
+        h.withZ(KeyEvent.KEYCODE_B)
+        assertEquals("hello!|", h.editor.display)
+        h.advance(1_000)
+        h.up(KeyEvent.KEYCODE_O)
+        assertEquals("hello!|", h.editor.display)
+    }
+
+    @Test
+    fun pickingWhileALetterIsHeldTakesTheLetterAsShownAndTheReleaseAddsNothing() {
+        val h = quick()
+        h.type("of")
+        h.down(KeyEvent.KEYCODE_V)
+        h.pick(0)
+        assertEquals("你{v}|", h.editor.display)
+        h.advance(1_000)
+        h.up(KeyEvent.KEYCODE_V)
+        assertEquals("你{v}|", h.editor.display)
+        // The release was not a new action, so Backspace still undoes the pick.
+        h.backspace()
+        assertEquals("{ofv}|", h.editor.display)
+    }
+
+    @Test
+    fun aLongPressCapitalStaysWhenTheNextKeyGoesDownBeforeTheRelease() {
+        val h = quick()
+        h.down(KeyEvent.KEYCODE_I)
+        h.advance(500)
+        assertEquals("{I}|", h.editor.display)
+        h.down(KeyEvent.KEYCODE_P)
+        assertEquals("{Ip}|", h.editor.display)
+        h.advance(30)
+        h.up(KeyEvent.KEYCODE_I)
+        h.advance(30)
+        h.up(KeyEvent.KEYCODE_P)
+        assertEquals("{Ip}|", h.editor.display)
+    }
+
+    @Test
+    fun losingTheFieldWhileALetterIsHeldLeavesItAsTextWithNoTimerEffect() {
+        val h = quick()
+        h.type("of")
+        h.down(KeyEvent.KEYCODE_V)
+        h.session.onFinishInput()
+        assertEquals("ofv|", h.editor.display)
+        h.advance(1_000)
+        assertFalse(h.up(KeyEvent.KEYCODE_V))
+        assertEquals("ofv|", h.editor.display)
+        h.session.onStartInput(hasTextInput = true, cursor = 3)
+        h.type("vd")
+        assertEquals("ofv{vd}|", h.editor.display)
+    }
+
+    @Test
+    fun startingInputWhileALetterIsHeldLeavesNoStuckState() {
+        val h = quick()
+        h.down(KeyEvent.KEYCODE_O)
+        h.session.onStartInput(hasTextInput = true, cursor = 1)
+        assertEquals("o|", h.editor.display)
+        h.advance(1_000)
+        assertFalse(h.up(KeyEvent.KEYCODE_O))
+        assertEquals("o|", h.editor.display)
+        h.down(KeyEvent.KEYCODE_F)
+        assertEquals("o{f}|", h.editor.display)
+    }
+
+    @Test
+    fun changingTheProfileWhileALetterIsHeldLeavesItAsText() {
+        val h = quick()
+        h.down(KeyEvent.KEYCODE_O)
+        h.preferences.profile = InputProfile.ENGLISH
+        h.session.onProfileChanged()
+        assertEquals("o|", h.editor.display)
+        h.advance(1_000)
+        h.up(KeyEvent.KEYCODE_O)
+        assertEquals("o|", h.editor.display)
+        h.type("k")
+        assertEquals("ok|", h.editor.display)
+    }
+
+    @Test
+    fun aLetterKeyDownEndsTheUndoOfAPick() {
+        val h = quick()
+        h.type("of")
+        h.pick(0)
+        h.down(KeyEvent.KEYCODE_V)
+        assertEquals("你{v}|", h.editor.display)
+        // Backspace while V is still held: V is settled first, then dropped. The pick stays.
+        h.backspace()
+        h.up(KeyEvent.KEYCODE_V)
+        assertEquals("你|", h.editor.display)
+        assertEquals(listOf("picked 你 from of"), engine.log)
+    }
+
+    @Test
+    fun runsLongerThanTheDecodingCapKeepShowingLettersOnKeyDown() {
+        val h = quick()
+        val letters = "ofvd".repeat(12) // 48 letters
+        h.type(letters)
+        h.down(KeyEvent.KEYCODE_R)
+        assertEquals("{${letters}r}|", h.editor.display)
+        h.advance(500)
+        assertEquals("{${letters}R}|", h.editor.display)
+        h.up(KeyEvent.KEYCODE_R)
+        assertEquals("{${letters}R}|", h.editor.display)
+        assertEquals("你好", h.strip.texts.first().take(2))
+    }
+
+    @Test
+    fun aSlideOnTheSurfaceWhileTheFirstLetterIsHeldIsSwallowed() {
+        val h = quick(FakeEditor().apply { setText("今日") })
+        h.advance(2_000)
+        h.down(KeyEvent.KEYCODE_O)
+        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT))
+        h.up(KeyEvent.KEYCODE_O)
+        h.advance(2_000)
+        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertEquals("今日{o}|", h.editor.display)
+    }
+
+    @Test
+    fun zAndXStillAppearOnRelease() {
+        val h = quick()
+        h.type("o")
+        h.down(KeyEvent.KEYCODE_X)
+        assertEquals("{o}|", h.editor.display)
+        h.advance(40)
+        h.up(KeyEvent.KEYCODE_X)
+        assertEquals("{ox}|", h.editor.display)
+        h.down(KeyEvent.KEYCODE_Z)
+        assertEquals("{ox}|", h.editor.display)
+        h.advance(40)
+        h.up(KeyEvent.KEYCODE_Z)
+        assertEquals("{oxz}|", h.editor.display)
+    }
+
+    @Test
+    fun fieldsThatDoNotComposeAndEnglishModeStillTypeLettersOnRelease() {
+        val direct = quick(policy = FieldPolicy.DIRECT)
+        direct.down(KeyEvent.KEYCODE_O)
+        assertEquals("|", direct.editor.display)
+        direct.advance(500)
+        direct.up(KeyEvent.KEYCODE_O)
+        assertEquals("O|", direct.editor.display)
+
+        val english = quick()
+        english.withZ(KeyEvent.KEYCODE_SPACE)
+        english.down(KeyEvent.KEYCODE_O)
+        assertEquals("|", english.editor.display)
+        english.advance(40)
+        english.up(KeyEvent.KEYCODE_O)
+        assertEquals("o|", english.editor.display)
+    }
 }

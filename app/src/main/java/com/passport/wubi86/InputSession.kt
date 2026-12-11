@@ -141,6 +141,7 @@ class InputSession(
             key.repeatCount,
             compositionEmpty = compositionEmpty,
             config = preferences.snapshot(),
+            previewLetters = quickActive && quick.previewsLetters,
         )
         applyActions(result.actions, key.downTime.takeIf { freshSpacePress }, shift = key.shift)
         if (!result.consumed && engine.mode == WubiEngine.Mode.JAPANESE && engine.buffer.isNotEmpty()) {
@@ -277,6 +278,15 @@ class InputSession(
                         applyActions(result.actions)
                     }
                 }
+                is KeyInterpreter.Action.ArmLongPress -> {
+                    scheduler.postDelayed(action.delayMs) {
+                        applyActions(keyInterpreter.onLongPressTimeout(action.pressId).actions)
+                    }
+                }
+                // Only the 速成 profile asks for previews, and applyQuickAction handles them there.
+                is KeyInterpreter.Action.LetterDown,
+                is KeyInterpreter.Action.LetterLong,
+                is KeyInterpreter.Action.LetterCancelled -> Unit
                 KeyInterpreter.Action.Space -> pressSpace(spaceDownTime)
                 KeyInterpreter.Action.Enter -> {
                     engine.rawBufferAndClear()?.let(editor::commit) ?: editor.normalEnter()
@@ -302,7 +312,11 @@ class InputSession(
     /** Handles [action] by the 速成 rules. Returns false for actions that are the same in every mode. */
     private fun applyQuickAction(action: KeyInterpreter.Action): Boolean {
         when (action) {
-            is KeyInterpreter.Action.Letter -> quick.letter(action.char, action.uppercase)
+            is KeyInterpreter.Action.Letter ->
+                if (action.previewed) quick.heldLetterSettled(action.uppercase) else quick.letter(action.char, action.uppercase)
+            is KeyInterpreter.Action.LetterDown -> quick.letterDown(action.char)
+            is KeyInterpreter.Action.LetterLong -> quick.heldLetterLong()
+            is KeyInterpreter.Action.LetterCancelled -> quick.heldLetterCancelled()
             is KeyInterpreter.Action.FnCharacter -> quick.fnCharacter(action.text, action.keyCode)
             KeyInterpreter.Action.Space -> quick.space()
             KeyInterpreter.Action.Enter -> quick.enter()

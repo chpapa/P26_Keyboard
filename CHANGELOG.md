@@ -6,6 +6,7 @@
 - Cover Big5 and HKSCS-2016 with Cangjie 3 or Cangjie 5 codes, a 100,000-word list and a sentence decoder. The data is compiled at build time from the sources listed in `THIRD_PARTY.md`.
 - Learn from picks, with a switch and a "clear learned data" action. Learned data stays in no-backup storage. Password, URL, email and number fields type letters directly and learn nothing.
 - Add optional auto-space between Chinese and English and full-width punctuation after Chinese, both off by default.
+- In the 速成 profile a letter appears as soon as its key goes down and turns into a capital in place once held for the long-press time, instead of appearing on release. Z and X still appear on release; other profiles are unchanged.
 - Sentence auto-capitalise now also treats `。！？` as the end of a sentence.
 - Add a "Keyboard swipe" setting for slides on the P26's touch-sensitive keyboard, which arrive as arrow keys. The default, Reduced, ignores them while typing and ignores a graze; "As the device does" keeps the old behaviour and "Off" ignores them always. This applies in every profile.
 - Load the Wubi dictionary only when a profile uses it.
