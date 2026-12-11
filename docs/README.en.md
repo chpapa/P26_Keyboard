@@ -1,6 +1,6 @@
 # P26_Keyboard
 
-[简体中文](../README.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
+[简体中文](../README.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文（香港）](README.zh-HK.md)
 
 An offline Android input method for the **Zinwa P26 physical keyboard**. A single candidate row at the bottom leaves the rest of the display for the app you are typing in.
 
@@ -14,6 +14,7 @@ An offline Android input method for the **Zinwa P26 physical keyboard**. A singl
 | English | English | Tap an offline completion or spelling suggestion to replace the current word. |
 | 日本語 | Japanese and English | Type romaji `nihon` → `日本`. Space picks a conversion, and Enter inserts kana. |
 | 한국어 | Korean and English | Type `dkssud` → `안녕` with the 2-set layout. Space commits with a space, and Enter commits the word. |
+| 繁體中文（香港） | Quick (速成) and English | Type `ofvdrfhello` in one go, then tap a candidate or press `Z + Q…O` to pick `你好嗎hello`. Space and Enter commit the letters as English. See the [behaviour spec](quick-spec.md). |
 
 Use the globe button in Settings to change the interface and input profile. In the Chinese, Japanese, and Korean profiles, `Z + Space` switches between the primary mode and English.
 
@@ -41,7 +42,7 @@ Use the **Dictionaries** card to import, export, edit, or reload individual word
 | Japanese | `hiragana,candidate1,candidate2` | `にほん,日本,二本` |
 | Korean | `Hangul,candidate1,candidate2` | `안녕,안녕하세요` |
 
-Japanese conversion works one word at a time. Japanese and Korean come with small starter dictionaries. The English data is documented in the [dictionary notice](../app/src/main/assets/EnglishWords-NOTICE.txt).
+Japanese conversion works one word at a time. Japanese and Korean come with small starter dictionaries. The Quick data is read-only and updates with the app. All data sources are listed in [third-party data](../THIRD_PARTY.md).
 
 ## Install and build
 

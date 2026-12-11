@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1 - 2026-12-11
+
+- Add the 繁體中文（香港）profile: 速成 (Quick) and English typed in one run. Letters compose in the text field; Space and Enter commit them as English; Chinese is committed by picking a candidate by touch or with Z + Q…O. Z + P shows the next page. Backspace straight after a pick restores the letters.
+- Cover Big5 and HKSCS-2016 with Cangjie 3 or Cangjie 5 codes, a 100,000-word list and a sentence decoder. The data is compiled at build time from the sources listed in `THIRD_PARTY.md`.
+- Learn from picks, with a switch and a "clear learned data" action. Learned data stays in no-backup storage. Password, URL, email and number fields type letters directly and learn nothing.
+- Add optional auto-space between Chinese and English and full-width punctuation after Chinese, both off by default.
+- Sentence auto-capitalise now also treats `。！？` as the end of a sentence.
+- Load the Wubi dictionary only when a profile uses it.
+- Other profiles are unchanged. The key rules moved from the service into a tested `InputSession`.
+- Bump the P26 build to 2.1 (version code 19).
+
 ## 2.0.1 - 2026-11-28
 
 - Use P26_Keyboard as the launcher, input method, settings and dictionary export name.

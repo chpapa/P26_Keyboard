@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -258,9 +259,32 @@ class WubiImeService : InputMethodService() {
             val learning = userModel?.takeIf { inputPreferences.quickLearning }?.learning(variant)
             val engine = QuickEngine(model, variant, learning ?: QuickLearning.None)
             object : CompositionEngine by engine {
-                override fun candidates(raw: String, leftContext: String?) =
-                    engine.candidates(raw, leftContext).filter { canDraw(it.text) }
+                override fun candidates(raw: String, leftContext: String?): List<Candidate> {
+                    val started = System.nanoTime()
+                    return engine.candidates(raw, leftContext).filter { canDraw(it.text) }
+                        .also { if (BuildConfig.DEBUG) logDecode(raw.length, System.nanoTime() - started) }
+                }
             }
+        }
+    }
+
+    private var decodeCount = 0
+    private var decodeTotalNs = 0L
+    private var decodeMaxNs = 0L
+
+    /** Debug builds only: decode timing for the device checks. Lengths and times, never text. */
+    private fun logDecode(letters: Int, nanos: Long) {
+        decodeCount++
+        decodeTotalNs += nanos
+        decodeMaxNs = maxOf(decodeMaxNs, nanos)
+        if (decodeCount == 1 || decodeCount % 50 == 0) {
+            val runtime = Runtime.getRuntime()
+            Log.d(
+                "P26Quick",
+                "decode #$decodeCount letters=$letters last=${nanos / 1000}us " +
+                    "avg=${decodeTotalNs / decodeCount / 1000}us max=${decodeMaxNs / 1000}us " +
+                    "heap=${(runtime.totalMemory() - runtime.freeMemory()) / 1024}KB",
+            )
         }
     }
 

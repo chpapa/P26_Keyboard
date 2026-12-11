@@ -1,6 +1,6 @@
 # P26_Keyboard
 
-**简体中文** · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
+**简体中文** · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [繁體中文（香港）](docs/README.zh-HK.md)
 
 为 **Zinwa P26 实体键盘**做的离线 Android 输入法。屏幕底部只显示一行候选，主要操作由实体键完成。
 
@@ -14,6 +14,7 @@
 | English | 英文 | 离线补全和拼写建议。点选候选替换当前单词 |
 | 日本語 | 日语、英文 | 罗马字 `nihon` → `日本`。空格选候选，回车提交假名 |
 | 한국어 | 韩语、英文 | 两式键盘 `dkssud` → `안녕`。空格提交并加空格，回车只提交 |
+| 繁體中文（香港） | 速成、英文 | 连续输入 `ofvdrfhello`，点候选或 `Z + Q…O` 选 `你好嗎hello`。空格和回车把字母作为英文原样提交。详见[说明](docs/README.zh-HK.md) |
 
 在设置页右上角点地球图标切换语言。中文、日语和韩语配置可用 `Z + Space` 在本语与英文间切换。
 
@@ -41,7 +42,7 @@
 | 日语 | `平假名读音,候选1,候选2` | `にほん,日本,二本` |
 | 韩语 | `韩文读音,候选1,候选2` | `안녕,안녕하세요` |
 
-日语按词转换，日语和韩语附小型入门词库。英文词库来源见 [词库声明](app/src/main/assets/EnglishWords-NOTICE.txt)。
+日语按词转换，日语和韩语附小型入门词库。速成数据为只读，随应用更新。全部数据来源见 [第三方数据](THIRD_PARTY.md)。
 
 ## 安装与构建
 
