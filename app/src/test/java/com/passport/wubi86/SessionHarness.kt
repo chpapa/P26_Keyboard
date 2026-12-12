@@ -411,6 +411,8 @@ class SessionHarness(
     fun symbolsKey() = reportingSelection { session.onSymbolPanelToggle() }
     fun panelPage() = session.onSymbolPanelPage()
     fun panelTouch(keyCode: Int) = reportingSelection { session.onPanelKey(keyCode) }
+    fun emojiKey() = session.onEmojiToggle()
+    fun emoji(text: String) = reportingSelection { session.onEmoji(text) }
 
     /** Moves the cursor as a touch would, and reports it. */
     fun moveCursor(position: Int) = reportingSelection { editor.select(position, position) }

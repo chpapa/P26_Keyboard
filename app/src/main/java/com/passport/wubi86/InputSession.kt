@@ -44,6 +44,7 @@ class InputSession(
     private var heldShifted = false
     private var panelOpen = false
     private var panelPage = 0
+    private var emojiOpen = false
 
     /** Letter keys that went down while the symbol panel was open: their key-up is consumed too. */
     private val panelKeysDown = HashSet<Int>()
@@ -83,7 +84,7 @@ class InputSession(
         hasTextInput = false
         shift.clearOneShot()
         heldShifted = false
-        closePanel()
+        closePanes()
         quick.finish()
         clearEnglishContext()
         lastManualSpace = null
@@ -96,7 +97,7 @@ class InputSession(
 
     fun onFinishInputView() {
         lastManualSpace = null
-        closePanel()
+        closePanes()
         pushToolbar()
     }
 
@@ -230,8 +231,11 @@ class InputSession(
         val slide = surfaceGate.onArrow(mode, key.keyCode, key.eventTime) ?: return true
         if (!hasTextInput) return null
         if (slide.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-            // A slide down opens or closes the symbol panel, once per slide, even while composing.
-            if (slide.first) onSymbolPanelToggle()
+            // A slide down closes the emoji pane, or else opens or closes the symbol panel: once
+            // per slide, even while composing.
+            if (slide.first) {
+                if (emojiOpen) onEmojiToggle() else onSymbolPanelToggle()
+            }
             return true
         }
         val select = shiftHeld || shift.active
@@ -342,6 +346,7 @@ class InputSession(
             heldShifted = false
             lastManualSpace = null
             if (quickActive) quick.commitPending() else commitFinishedBuffer()
+            emojiOpen = false
             panelOpen = true
             panelPage = 0
         }
@@ -370,6 +375,21 @@ class InputSession(
         render()
     }
 
+    /**
+     * The emoji key opens the emoji pane in place of the symbol panel; the same key, then a down
+     * arrow, closes it. The hardware keys type as usual while it is open.
+     */
+    fun onEmojiToggle() {
+        emojiOpen = !emojiOpen
+        if (emojiOpen) closePanel()
+        pushToolbar()
+    }
+
+    /** An emoji of the open pane: typed like a punctuation key of the button row. */
+    fun onEmoji(text: String) {
+        if (emojiOpen) onToolbarText(text)
+    }
+
     private fun commitLiteral(text: String) {
         if (quickActive) {
             quick.literal(text)
@@ -384,8 +404,13 @@ class InputSession(
         panelPage = 0
     }
 
+    private fun closePanes() {
+        closePanel()
+        emojiOpen = false
+    }
+
     private fun pushToolbar() {
-        val next = ToolbarState(shift.state, panelOpen, panelPage)
+        val next = ToolbarState(shift.state, panelOpen, panelPage, emojiOpen)
         if (next == toolbar) return
         toolbar = next
         view.updateToolbar(next)

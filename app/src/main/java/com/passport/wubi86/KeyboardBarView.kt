@@ -12,7 +12,7 @@ import android.widget.LinearLayout
 
 /**
  * The whole input view, top to bottom: the candidate row (only while there is something to show),
- * the symbol panel (only while open) and the button row (always). It draws what [InputSession]
+ * the symbol panel or the emoji pane (only while open) and the button row (always). It draws what [InputSession]
  * tells it and reports touches through [Listener]; it decides nothing about what a key types.
  */
 class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(context) {
@@ -30,6 +30,12 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         fun onPanelPage()
         /** A panel key, named by the hardware key it mirrors; Space is [KeyEvent.KEYCODE_SPACE]. */
         fun onPanelKey(keyCode: Int)
+        /** The emoji key, or the down arrow that replaces it while the emoji pane is open. */
+        fun onEmojiKey()
+        /** An emoji of the pane was tapped. */
+        fun onEmoji(text: String)
+        /** The recently used emoji, newest first. */
+        fun emojiRecents(): List<String>
     }
 
     private val density = resources.displayMetrics.density
@@ -60,7 +66,11 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
             false
         }
     }
-    private val modeKey = key(textSp = 16f, bold = true) { openPicker?.invoke() }
+    /** Shows the mode label in its corner. A long press opens the input method picker. */
+    private val emojiKey = key { listener?.onEmojiKey() }
+    private val emojiPane = EmojiPaneView(
+        context, palette, recents = { listener?.emojiRecents().orEmpty() }, onPick = { listener?.onEmoji(it) },
+    )
     private val symbolsKey = key(special = true, textSp = 15f, bold = true) { listener?.onSymbolsKey() }
     private val pageKey = key(special = true) { listener?.onPanelPage() }
 
@@ -77,6 +87,7 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         orientation = VERTICAL
         addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, dp(CANDIDATE_ROW_DP)))
         addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(emojiPane, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(buttonRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(BUTTON_ROW_DP)))
         buildButtonRow()
         buildPanel()
@@ -98,29 +109,36 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
     /** [openPicker] is null when the system shows its own input method switcher. */
     fun setInputMethodPicker(openPicker: (() -> Unit)?) {
         this.openPicker = openPicker
-        modeKey.isClickable = openPicker != null
-        modeKey.isFocusable = openPicker != null
-        updateModeDescription()
+        if (openPicker == null) {
+            emojiKey.setOnLongClickListener(null)
+            emojiKey.isLongClickable = false
+        } else {
+            emojiKey.setOnLongClickListener {
+                openPicker()
+                true
+            }
+        }
     }
 
     fun update(state: StripState) {
         if (modeLabel != state.modeLabel) {
             modeLabel = state.modeLabel
-            modeKey.label = modeLabel
-            updateModeDescription()
+            emojiKey.corner = modeLabel
         }
         strip.update(state)
     }
 
     fun updateToolbar(state: ToolbarState) {
         if (state == toolbar) return
+        val emojiOpened = state.emojiOpen && !toolbar.emojiOpen
         toolbar = state
+        if (emojiOpened) emojiPane.open()
         renderToolbar()
     }
 
     private fun buildButtonRow() {
         buttonRow.addView(shiftKey, weighted(WIDE_KEY_WEIGHT))
-        buttonRow.addView(modeKey, weighted(1f))
+        buttonRow.addView(emojiKey, weighted(1f))
         PUNCTUATION.forEach { text ->
             val view = key(textSp = 22f) { listener?.onPunctuation(text) }
             view.label = text
@@ -193,6 +211,11 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
             symbolsKey.label = SYMBOLS_LABEL
             symbolsKey.contentDescription = context.getString(R.string.toolbar_symbols_open)
         }
+        emojiKey.icon = if (toolbar.emojiOpen) BarKeyView.Icon.CHEVRON_DOWN else BarKeyView.Icon.EMOJI
+        emojiKey.contentDescription = context.getString(
+            if (toolbar.emojiOpen) R.string.toolbar_emoji_close else R.string.toolbar_emoji_open,
+        )
+        emojiPane.visibility = if (toolbar.emojiOpen) View.VISIBLE else View.GONE
         panel.visibility = if (toolbar.panelOpen) View.VISIBLE else View.GONE
         val symbols = SymbolPanelLayout.symbols(toolbar.panelPage)
         panelKeys.forEach { (keyCode, view) ->
@@ -207,15 +230,10 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         )
     }
 
-    private fun updateModeDescription() {
-        modeKey.contentDescription = if (openPicker != null) {
-            context.getString(R.string.mode_open_input_method_picker, modeLabel)
-        } else modeLabel
-    }
-
     private fun applyPalette() {
         setBackgroundColor(palette.bar)
         allKeys.forEach { it.palette = palette }
+        emojiPane.palette = palette
     }
 
     private fun key(
@@ -245,7 +263,7 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
     }
 }
 
-/** One key of the button row or the symbol panel: a flat rectangle with a label or a drawn icon. */
+/** One key of the button row, the symbol panel or the emoji tabs: a flat rectangle with a label or a drawn icon. */
 internal class BarKeyView(
     context: Context,
     palette: BarPalette,
@@ -253,7 +271,7 @@ internal class BarKeyView(
     textSp: Float,
     bold: Boolean,
 ) : View(context) {
-    enum class Icon { SHIFT_OFF, SHIFT_ONCE, SHIFT_LOCK, CHEVRON_DOWN, SPACE, PAGE_DOTS }
+    enum class Icon { SHIFT_OFF, SHIFT_ONCE, SHIFT_LOCK, CHEVRON_DOWN, SPACE, PAGE_DOTS, EMOJI }
 
     private val density = resources.displayMetrics.density
     private val scaledDensity = density * resources.configuration.fontScale
@@ -282,6 +300,9 @@ internal class BarKeyView(
         set(value) { if (field != value) { field = value; invalidate() } }
     var icon: Icon? = null
         set(value) { if (field != value) { field = value; invalidate() } }
+    /** A tab: its label is dimmed unless the view is selected, and a selected tab is underlined. */
+    var tab: Boolean = false
+
     /** For [Icon.PAGE_DOTS]: which dot is the current page, from 0. */
     var activeDot: Int = 0
         set(value) { if (field != value) { field = value; invalidate() } }
@@ -311,11 +332,18 @@ internal class BarKeyView(
             Icon.CHEVRON_DOWN -> drawChevron(canvas, centerX, centerY)
             Icon.SPACE -> drawSpace(canvas, centerX, centerY)
             Icon.PAGE_DOTS -> drawDots(canvas, centerX, centerY)
+            Icon.EMOJI -> drawFace(canvas, centerX, centerY)
             null -> if (label.isNotEmpty()) {
                 textPaint.color = palette.text
+                if (tab && !isSelected) textPaint.alpha = TAB_DIMMED_ALPHA
                 val baseline = centerY - (textPaint.descent() + textPaint.ascent()) / 2f
                 canvas.drawText(label, centerX, baseline, textPaint)
             }
+        }
+        if (tab && isSelected) {
+            iconPaint.color = palette.highlight
+            iconPaint.style = Paint.Style.FILL
+            canvas.drawRect(0f, height - 3f * density, width.toFloat(), height.toFloat(), iconPaint)
         }
         if (corner.isNotEmpty()) {
             cornerPaint.color = palette.corner
@@ -360,6 +388,21 @@ internal class BarKeyView(
         canvas.drawPath(path, iconPaint)
     }
 
+    /** A round face with two eyes and a smile. */
+    private fun drawFace(canvas: Canvas, centerX: Float, centerY: Float) {
+        val unit = density
+        iconPaint.color = palette.text
+        iconPaint.style = Paint.Style.STROKE
+        canvas.drawCircle(centerX, centerY, 10.5f * unit, iconPaint)
+        canvas.drawArc(
+            centerX - 6f * unit, centerY - 6.5f * unit, centerX + 6f * unit, centerY + 6f * unit,
+            25f, 130f, false, iconPaint,
+        )
+        iconPaint.style = Paint.Style.FILL
+        canvas.drawCircle(centerX - 3.8f * unit, centerY - 3.2f * unit, 1.4f * unit, iconPaint)
+        canvas.drawCircle(centerX + 3.8f * unit, centerY - 3.2f * unit, 1.4f * unit, iconPaint)
+    }
+
     private fun drawSpace(canvas: Canvas, centerX: Float, centerY: Float) {
         val unit = density
         val half = minOf(width / 2f - 10f * unit, 26f * unit)
@@ -381,5 +424,9 @@ internal class BarKeyView(
             val offset = (dot - (SymbolPanelLayout.PAGE_COUNT - 1) / 2f) * 12f * unit
             canvas.drawCircle(centerX + offset, centerY, 3.5f * unit, iconPaint)
         }
+    }
+
+    private companion object {
+        const val TAB_DIMMED_ALPHA = 115
     }
 }

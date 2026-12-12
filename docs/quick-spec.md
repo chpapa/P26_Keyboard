@@ -105,17 +105,19 @@ If the user picked a text for exactly the same letters before, that text comes f
 
 `quick.bin` is compiled at build time by `:dictgen` from the text files in `data/quick/`. Sources and licences are in `data/quick/NOTICE.md`, shipped as `assets/QuickData-NOTICE.txt`.
 
-## 8. Button row, Shift and symbol panel
+## 8. Button row, Shift, symbol panel and emoji pane
 
-These rules apply in every profile. The view, top to bottom: the candidate row (from the first time there is something to show until another text box gets the input), the symbol panel (only while open) and the button row (always): Shift, the mode label, `, ' : ! ? .` and `@123`.
+These rules apply in every profile. The view, top to bottom: the candidate row (from the first time there is something to show until another text box gets the input), the symbol panel or the emoji pane (only while open, never both) and the button row (always): Shift, the emoji key, `, ' : ! ? .` and `@123`.
 
 | Touch | Rule |
 |---|---|
-| Mode label (五 / 速 / EN) | Opens the system input method picker, when the system asks the keyboard to show its own switcher |
+| Emoji key | Opens the emoji pane and closes the symbol panel; nothing is committed. While the pane is open the key shows a down arrow and closes it. Its corner shows the mode label (五 / 速 / EN) |
+| Long press on the emoji key | Opens the system input method picker, when the system asks the keyboard to show its own switcher |
+| An emoji | Typed as a punctuation key is: what is composing is committed, then the emoji. It moves to the front of the recent tab the next time the pane opens |
 | `, ' : ! ? .` | Commits what is composing as a Z-layer symbol does (`raw` as typed in 速成; the first candidate of the visible page in Wubi; the reading in Japanese and Korean), then the character. Always the plain ASCII character: never full-width, and no auto-space |
 | Long press on `,` | The same as Z + Space |
 | Shift | One tap: the next letter is a capital, then Shift is off. A second tap within 300 ms: capitals are locked until Shift is tapped again |
-| `@123` | Commits what is composing as above, then opens the symbol panel on page 1. While the panel is open the key shows a down arrow and closes the panel; it does not hide the keyboard |
+| `@123` | Commits what is composing as above, closes the emoji pane, then opens the symbol panel on page 1. While the panel is open the key shows a down arrow and closes the panel; it does not hide the keyboard |
 | Page toggle | Switches between the two pages of the panel |
 | A panel key | Types its symbol. The panel's Space key is the same as the hardware Space |
 

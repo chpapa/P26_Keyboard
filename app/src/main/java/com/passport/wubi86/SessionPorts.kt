@@ -29,11 +29,13 @@ data class StripState(
     val composing: Boolean = false,
 )
 
-/** What the button row and the symbol panel show. [panelPage] counts from 0. */
+/** What the button row, the symbol panel and the emoji pane show. [panelPage] counts from 0. */
 data class ToolbarState(
     val shift: ShiftLatch.State = ShiftLatch.State.OFF,
     val panelOpen: Boolean = false,
     val panelPage: Int = 0,
+    /** The emoji pane is open. It and the symbol panel are never open together. */
+    val emojiOpen: Boolean = false,
 )
 
 /** The settings the session reads. [InputPreferences] is the real implementation. */

@@ -69,6 +69,11 @@ class InputPreferences(context: Context) : SessionPreferences {
         }
         set(value) = preferences.edit().putString(KEY_SURFACE_GESTURE, value.name).apply()
 
+    /** The recently used emoji, newest first. */
+    var emojiRecents: List<String>
+        get() = EmojiRecents.decode(preferences.getString(KEY_EMOJI_RECENTS, null))
+        set(value) = preferences.edit().putString(KEY_EMOJI_RECENTS, EmojiRecents.encode(value)).apply()
+
     /** Tells a running keyboard service that the learned data was deleted. */
     fun notifyQuickLearningCleared() =
         preferences.edit().putLong(KEY_QUICK_LEARNING_CLEARED, System.currentTimeMillis()).apply()
@@ -155,6 +160,7 @@ class InputPreferences(context: Context) : SessionPreferences {
         const val QUICK_VARIANT_CJ5 = "cj5"
 
         private const val KEY_SURFACE_GESTURE = "surface_gesture"
+        private const val KEY_EMOJI_RECENTS = "emoji_recents"
         private const val FILE_NAME = "input_preferences"
         private const val KEY_LETTER_LONG = "letter_long_press_ms"
         private const val KEY_Z_LONG = "z_long_press_ms"

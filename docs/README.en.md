@@ -33,7 +33,7 @@ Use the globe button in Settings to change the interface and input profile. In t
 | Key | Use |
 | --- | --- |
 | Shift | One tap makes the next letter an English capital. A double tap locks capitals until the next tap |
-| 五 / 速 / EN | The current input mode. Tap to open the system input method picker |
+| 😊 | Opens the emoji pane: the first tab is the recently used emoji, then one tab per group; scroll up and down, tap to type. The physical keys type as usual while it is open. Tap `⌄` to close it. The small mark in the key's corner (五 / 速 / EN) is the current input mode; a long press opens the system input method picker |
 | `, ' : ! ? .` | Types the plain ASCII character. Long-press `,` to switch between the language and English |
 | `@123` | Opens the symbol panel (two pages; the dots on the right switch page). While it is open, each physical letter key types the symbol shown on its key, and Space, Enter and Backspace work as usual. Tap `⌄` to close it |
 

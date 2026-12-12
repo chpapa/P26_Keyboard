@@ -86,6 +86,12 @@ class WubiImeService : InputMethodService() {
         override fun onSymbolsKey() = session.onSymbolPanelToggle()
         override fun onPanelPage() = session.onSymbolPanelPage()
         override fun onPanelKey(keyCode: Int) = session.onPanelKey(keyCode)
+        override fun onEmojiKey() = session.onEmojiToggle()
+        override fun onEmoji(text: String) {
+            session.onEmoji(text)
+            inputPreferences.emojiRecents = EmojiRecents.add(inputPreferences.emojiRecents, text)
+        }
+        override fun emojiRecents(): List<String> = inputPreferences.emojiRecents
     }
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->

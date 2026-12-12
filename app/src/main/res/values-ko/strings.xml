@@ -7,6 +7,10 @@
     <string name="toolbar_symbols_close">기호 패널 닫기</string>
     <string name="toolbar_symbols_page">기호 %1$d/%2$d 페이지, 전환</string>
     <string name="toolbar_space">스페이스</string>
+    <string name="toolbar_emoji_open">이모지 열기</string>
+    <string name="toolbar_emoji_close">이모지 닫기</string>
+    <string name="emoji_recent">최근 사용</string>
+    <string name="emoji_no_recent">최근 사용한 이모지가 없습니다</string>
     <string name="settings_banner">물리 키보드 · 오프라인 입력</string>
     <string name="settings_version">버전 %1$s</string>
     <string name="profile_title">화면 및 입력 언어</string>

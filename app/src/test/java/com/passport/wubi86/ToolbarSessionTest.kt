@@ -438,4 +438,78 @@ class ToolbarSessionTest {
         w.space()
         assertFalse(w.strip.state.composing)
     }
+
+    // ---- emoji pane ----
+
+    @Test
+    fun anEmojiCommitsTheComposingLettersAndIsTypedAsItIs() {
+        val h = quick { preferences.quickAutoSpace = true; preferences.quickFullwidthPunctuation = true }
+        h.type("of")
+        h.emojiKey()
+        // Opening the pane leaves the letters composing.
+        assertEquals("{of}|", h.editor.display)
+        h.emoji("😀")
+        assertEquals("of😀|", h.editor.display)
+        assertTrue(h.strip.toolbar.emojiOpen)
+
+        val w = wubi()
+        w.type("bs")
+        w.emojiKey()
+        w.emoji("👍🏽")
+        assertEquals("阿👍🏽|", w.editor.display)
+    }
+
+    @Test
+    fun hardwareKeysTypeAsUsualWhileTheEmojiPaneIsOpen() {
+        val h = quick()
+        h.emojiKey()
+        h.type("of")
+        assertEquals("{of}|", h.editor.display)
+        assertEquals(listOf("你", "煲"), h.strip.texts)
+        h.pick(0)
+        h.backspace()
+        assertEquals("{of}|", h.editor.display)
+        assertTrue(h.strip.toolbar.emojiOpen)
+    }
+
+    @Test
+    fun theEmojiPaneAndTheSymbolPanelReplaceEachOther() {
+        val h = english()
+        h.emojiKey()
+        assertEquals(ToolbarState(emojiOpen = true), h.strip.toolbar)
+        h.symbolsKey()
+        assertEquals(ToolbarState(panelOpen = true), h.strip.toolbar)
+        h.panelPage()
+        h.emojiKey()
+        assertEquals(ToolbarState(emojiOpen = true), h.strip.toolbar)
+        h.type("q")
+        assertEquals("q|", h.editor.display)
+        h.emojiKey()
+        assertEquals(ToolbarState(), h.strip.toolbar)
+        // A late tap after the pane closed types nothing.
+        h.emoji("😀")
+        assertEquals("q|", h.editor.display)
+    }
+
+    @Test
+    fun aSlideDownClosesTheEmojiPaneInsteadOfOpeningTheSymbolPanel() {
+        val h = english { preferences.surfaceGesture = SurfaceGesture.DEVICE }
+        h.advance(2_000)
+        h.emojiKey()
+        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN))
+        assertEquals(ToolbarState(), h.strip.toolbar)
+    }
+
+    @Test
+    fun finishingInputOrHidingTheViewClosesTheEmojiPane() {
+        val h = english()
+        h.emojiKey()
+        h.session.onFinishInput()
+        assertEquals(ToolbarState(), h.strip.toolbar)
+
+        h.session.onStartInput(hasTextInput = true)
+        h.emojiKey()
+        h.session.onFinishInputView()
+        assertEquals(ToolbarState(), h.strip.toolbar)
+    }
 }

@@ -7,6 +7,10 @@
     <string name="toolbar_symbols_close">記号パネルを閉じる</string>
     <string name="toolbar_symbols_page">記号 %1$d / %2$d ページ、切り替え</string>
     <string name="toolbar_space">スペース</string>
+    <string name="toolbar_emoji_open">絵文字を開く</string>
+    <string name="toolbar_emoji_close">絵文字を閉じる</string>
+    <string name="emoji_recent">最近使った絵文字</string>
+    <string name="emoji_no_recent">最近使った絵文字はありません</string>
     <string name="settings_banner">物理キーボード · オフライン入力</string>
     <string name="settings_version">バージョン %1$s</string>
     <string name="profile_title">表示と入力の言語</string>

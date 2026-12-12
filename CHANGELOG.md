@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add an emoji pane. The emoji key takes the place of the mode label in the button row; the mode (五 / 速 / EN) is now a small mark in that key's corner, and a long press on the key opens the input method picker. The pane has ten emoji in a row and scrolls up and down. Its first tab is the recently used emoji (the last 40) and is shown first; until one has been used, the first group is shown. The other tabs are the nine Unicode groups. Emoji that the device font cannot draw are left out, and skin tone variants are not listed. The hardware keys type as usual while the pane is open; a slide down on the keyboard surface or the down arrow closes it.
 - Keyboard swipe, Reduced: a slide now moves the cursor as far as the keyboard reports, instead of one step less. The first arrow of a slide is held back and counts once a second one follows, so a lone brush still does nothing.
 - A slide down on the keyboard surface opens or closes the symbol panel, once per slide, as `@123` does; it also works while composing. Up, left and right still move the cursor; X + K still moves it down.
 - A slide left on the keyboard surface deletes a word, once per slide: the selection if there is one, one character of Chinese or Japanese, or the letters composing. X + J still moves the cursor left.
