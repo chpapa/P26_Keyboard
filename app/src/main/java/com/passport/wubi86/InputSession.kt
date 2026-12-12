@@ -36,6 +36,10 @@ class InputSession(
     private val quick = QuickBehavior(editor, preferences, dictionaries::quickEngine, view)
     private val shift = ShiftLatch()
 
+    /** A finger is on the on-screen Shift; [shiftHoldSelected] once a slide selected text meanwhile. */
+    private var shiftHeld = false
+    private var shiftHoldSelected = false
+
     /** The 速成 letter shown on key-down was made a capital by the on-screen Shift. */
     private var heldShifted = false
     private var panelOpen = false
@@ -230,11 +234,16 @@ class InputSession(
             if (slide.first) onSymbolPanelToggle()
             return true
         }
-        if (mode == SurfaceGesture.DEVICE) return null
+        val select = shiftHeld || shift.active
+        if (!select && mode == SurfaceGesture.DEVICE) return null
         if (!compositionEmpty) return true
-        // The first arrow of the slide was held back, so the session sends the arrows itself.
-        repeat(slide.steps) { editor.moveCursor(slide.keyCode, select = false) }
+        // In Reduced the first arrow of the slide was held back, so the session sends the arrows itself.
+        repeat(slide.steps) { editor.moveCursor(slide.keyCode, select) }
         if (quickActive) quick.onForeignEdit()
+        if (select) {
+            shift.usedForSelection()
+            if (shiftHeld) shiftHoldSelected = true
+        }
         return true
     }
 
@@ -267,8 +276,26 @@ class InputSession(
 
     // ---- the button row and the symbol panel ----
 
-    /** The on-screen Shift was tapped at [timeMs]. */
+    /** A finger went down on the on-screen Shift. While it stays, slides on the surface select text. */
+    fun onShiftPress() {
+        shiftHeld = true
+        shiftHoldSelected = false
+    }
+
+    /** The finger left the on-screen Shift, lifted or moved off. */
+    fun onShiftRelease() {
+        shiftHeld = false
+    }
+
+    /**
+     * The on-screen Shift was tapped at [timeMs]. A press that selected text with the surface
+     * is not a tap: Shift stays as it was.
+     */
     fun onShiftTap(timeMs: Long) {
+        if (shiftHoldSelected) {
+            shiftHoldSelected = false
+            return
+        }
         shift.tap(timeMs)
         pushToolbar()
     }

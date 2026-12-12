@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 
@@ -17,6 +18,9 @@ import android.widget.LinearLayout
 class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(context) {
     interface Listener {
         fun onShift()
+        /** A finger went down on Shift; [onShiftRelease] when it lifts or leaves. A tap also calls [onShift]. */
+        fun onShiftPress()
+        fun onShiftRelease()
         /** One of the punctuation keys of the button row. */
         fun onPunctuation(text: String)
         /** Long press on the comma key. */
@@ -46,7 +50,16 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
     private val panelKeys = HashMap<Int, BarKeyView>()
     private val allKeys = ArrayList<BarKeyView>()
 
-    private val shiftKey = key(special = true) { listener?.onShift() }
+    private val shiftKey = key(special = true) { listener?.onShift() }.apply {
+        // Returns false so the view still shows the press and reports the tap.
+        setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> listener?.onShiftPress()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> listener?.onShiftRelease()
+            }
+            false
+        }
+    }
     private val modeKey = key(textSp = 16f, bold = true) { openPicker?.invoke() }
     private val symbolsKey = key(special = true, textSp = 15f, bold = true) { listener?.onSymbolsKey() }
     private val pageKey = key(special = true) { listener?.onPanelPage() }

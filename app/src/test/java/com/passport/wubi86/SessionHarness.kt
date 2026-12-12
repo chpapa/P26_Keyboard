@@ -175,6 +175,12 @@ class FakeEditor(
             else -> "DOWN"
         }
         events += if (select) "SHIFT+$name" else name
+        if (!select && selectionStart != selectionEnd) {
+            // As in a TextView: the first plain arrow drops the selection at its end on that side.
+            val end = if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_UP) selectionStart else selectionEnd
+            select(end, end)
+            return true
+        }
         val focus = if (anchor == selectionStart) selectionEnd else selectionStart
         val moved = when (keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT -> (focus - 1).coerceAtLeast(0)
@@ -376,7 +382,20 @@ class SessionHarness(
 
     // ---- touches on the button row and the symbol panel ----
 
-    fun shiftTap() = session.onShiftTap(now)
+    /** A touch on Shift as the view reports it: press, release, then the tap. */
+    fun shiftTap() {
+        session.onShiftPress()
+        session.onShiftRelease()
+        session.onShiftTap(now)
+    }
+
+    /** Holds the on-screen Shift while [during] runs, then lifts it. */
+    fun holdingShift(during: () -> Unit) {
+        session.onShiftPress()
+        during()
+        session.onShiftRelease()
+        session.onShiftTap(now)
+    }
     fun punctuation(text: String) = reportingSelection { session.onToolbarText(text) }
     fun symbolsKey() = reportingSelection { session.onSymbolPanelToggle() }
     fun panelPage() = session.onSymbolPanelPage()

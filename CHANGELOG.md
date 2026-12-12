@@ -4,6 +4,7 @@
 
 - Keyboard swipe, Reduced: a slide now moves the cursor as far as the keyboard reports, instead of one step less. The first arrow of a slide is held back and counts once a second one follows, so a lone brush still does nothing.
 - A slide down on the keyboard surface opens or closes the symbol panel, once per slide, as `@123` does; it also works while composing. Up, left and right still move the cursor; X + K still moves it down.
+- Select text with Shift and a slide: hold the on-screen Shift, or turn it on, and slide left, right or up on the keyboard surface. A one-tap Shift used this way does not make the next letter a capital.
 
 ## 2.1 - 2026-12-11
 

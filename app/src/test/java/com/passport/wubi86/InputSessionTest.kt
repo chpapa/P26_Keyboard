@@ -776,6 +776,76 @@ class InputSessionTest {
     }
 
     @Test
+    fun holdingShiftWhileSlidingSelectsAndLeavesShiftAsItWas() {
+        val h = english { editor.setText("hello world", cursor = 5) }
+        h.advance(2_000)
+        h.holdingShift {
+            h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3)
+            h.advance(1_000)
+            h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 2)
+        }
+        assertEquals(listOf("SHIFT+LEFT", "SHIFT+LEFT", "SHIFT+LEFT", "SHIFT+RIGHT", "SHIFT+RIGHT"), h.editor.events)
+        assertEquals("hell[o] world", h.editor.display)
+        assertEquals(ShiftLatch.State.OFF, h.strip.toolbar.shift)
+        // A plain slide afterwards moves the cursor again.
+        h.advance(1_000)
+        h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 2)
+        assertEquals("hello |world", h.editor.display)
+    }
+
+    @Test
+    fun aOneShotShiftSelectsAndThenTheNextLetterIsNotACapital() {
+        val h = english { editor.setText("hello world", cursor = 5) }
+        h.advance(2_000)
+        h.shiftTap()
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 2)
+        h.advance(1_000)
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3)
+        assertEquals("[hello] world", h.editor.display)
+        h.advance(1_000)
+        h.type("j")
+        assertEquals("j| world", h.editor.display)
+        assertEquals(ShiftLatch.State.OFF, h.strip.toolbar.shift)
+    }
+
+    @Test
+    fun aLockedShiftSelectsAndStaysLocked() {
+        val h = english { editor.setText("hello", cursor = 5) }
+        h.advance(2_000)
+        h.shiftTap()
+        h.shiftTap()
+        assertEquals(ShiftLatch.State.LOCK, h.strip.toolbar.shift)
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 2)
+        assertEquals("hel[lo]", h.editor.display)
+        h.advance(1_000)
+        h.type("j")
+        assertEquals("helJ|", h.editor.display)
+        assertEquals(ShiftLatch.State.LOCK, h.strip.toolbar.shift)
+    }
+
+    @Test
+    fun shiftSlidesSelectInEverySettingButOffAndNotWhileComposing() {
+        val device = english { editor.setText("hello", cursor = 5); preferences.surfaceGesture = SurfaceGesture.DEVICE }
+        device.advance(2_000)
+        device.holdingShift { assertTrue(device.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)) }
+        assertEquals("hell[o]", device.editor.display)
+
+        val off = english { editor.setText("hello", cursor = 5); preferences.surfaceGesture = SurfaceGesture.OFF }
+        off.advance(2_000)
+        off.holdingShift { off.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3) }
+        assertEquals("hello|", off.editor.display)
+        // Nothing was selected, so lifting Shift was a tap.
+        assertEquals(ShiftLatch.State.ONCE, off.strip.toolbar.shift)
+
+        val composing = japanese()
+        composing.type("ko")
+        composing.advance(2_000)
+        composing.holdingShift { composing.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3) }
+        assertEquals("こ", composing.strip.state.buffer)
+        assertEquals(emptyList<String>(), composing.editor.events)
+    }
+
+    @Test
     fun swipeOffIgnoresEverythingAndDeviceIgnoresNothing() {
         val off = english { preferences.surfaceGesture = SurfaceGesture.OFF }
         off.advance(5_000)

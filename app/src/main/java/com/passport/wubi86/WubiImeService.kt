@@ -79,6 +79,8 @@ class WubiImeService : InputMethodService() {
     /** Touches on the button row and the symbol panel. What they type is decided in [InputSession]. */
     private val toolbarListener = object : KeyboardBarView.Listener {
         override fun onShift() = session.onShiftTap(SystemClock.uptimeMillis())
+        override fun onShiftPress() = session.onShiftPress()
+        override fun onShiftRelease() = session.onShiftRelease()
         override fun onPunctuation(text: String) = session.onToolbarText(text)
         override fun onModeSwitch() = session.onToolbarModeSwitch()
         override fun onSymbolsKey() = session.onSymbolPanelToggle()

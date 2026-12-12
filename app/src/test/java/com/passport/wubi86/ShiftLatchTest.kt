@@ -62,4 +62,26 @@ class ShiftLatchTest {
         shift.clearOneShot()
         assertEquals(ShiftLatch.State.LOCK, shift.state)
     }
+
+    @Test
+    fun aOneShotThatSelectedTextDoesNotCapitalizeTheNextLetter() {
+        val shift = ShiftLatch()
+        shift.tap(1_000)
+        shift.usedForSelection()
+        assertEquals(ShiftLatch.State.ONCE, shift.state)
+        assertFalse(shift.consume())
+        assertEquals(ShiftLatch.State.OFF, shift.state)
+        shift.tap(2_000)
+        assertTrue(shift.consume())
+    }
+
+    @Test
+    fun aLockThatSelectedTextStillCapitalizes() {
+        val shift = ShiftLatch()
+        shift.tap(1_000)
+        shift.tap(1_100)
+        shift.usedForSelection()
+        assertTrue(shift.consume())
+        assertEquals(ShiftLatch.State.LOCK, shift.state)
+    }
 }
