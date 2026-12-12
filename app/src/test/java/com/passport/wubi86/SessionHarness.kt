@@ -166,6 +166,17 @@ class FakeEditor(
         return true
     }
 
+    override fun deleteWordBeforeCursor(): Boolean {
+        events += "DELETE_WORD"
+        if (selectionStart != selectionEnd) {
+            replace(selectionStart, selectionEnd, "")
+        } else {
+            val before = text.substring((selectionEnd - WordDeletion.READ_LENGTH).coerceAtLeast(0), selectionEnd)
+            replace(selectionEnd - WordDeletion.lengthBefore(before), selectionEnd, "")
+        }
+        return true
+    }
+
     /** Left and right move by one character; up and down only leave a mark in [events], as on one line. */
     override fun moveCursor(keyCode: Int, select: Boolean): Boolean {
         val name = when (keyCode) {

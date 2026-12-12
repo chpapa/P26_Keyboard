@@ -144,6 +144,15 @@ internal class QuickBehavior(
         }
     }
 
+    /** Drops the letters composing, as if they were never typed. */
+    fun discard() {
+        if (raw.isEmpty()) return
+        undo = null
+        held = null
+        setRaw("")
+        leftContext = null
+    }
+
     /** A Z-layer key: Q…O pick candidates 1–9 and P turns the page while composing. */
     fun fnCharacter(text: String, keyCode: Int) {
         if (raw.isNotEmpty() && candidates.isNotEmpty()) {

@@ -620,6 +620,23 @@ class QuickSessionTest {
         assertEquals(emptyList<String>(), h.strip.texts)
     }
 
+    @Test
+    fun aSlideLeftDropsTheLettersComposingAndThenDeletesAWord() {
+        val h = quick { editor.setText("今日天氣 ") }
+        h.type("of")
+        h.advance(2_000)
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        h.advance(45)
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("今日天氣 |", h.editor.display)
+        assertEquals(emptyList<String>(), h.strip.texts)
+        h.advance(1_000)
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        h.advance(45)
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("今日天|", h.editor.display)
+    }
+
     // ---- letters shown on key-down (spec 1.2.0) ----
 
     private fun SessionHarness.cancelUp(keyCode: Int) =
@@ -872,8 +889,8 @@ class QuickSessionTest {
         assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT))
         h.up(KeyEvent.KEYCODE_O)
         h.advance(2_000)
-        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT))
-        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_RIGHT))
+        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_RIGHT))
         assertEquals("今日{o}|", h.editor.display)
     }
 

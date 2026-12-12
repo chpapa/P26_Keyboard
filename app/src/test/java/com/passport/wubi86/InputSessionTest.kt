@@ -662,17 +662,16 @@ class InputSessionTest {
         val h = english { editor.setText("abcdefgh", cursor = 4) }
         h.advance(2_000)
         // A lone arrow is a graze: nothing moves.
-        assertEquals(listOf(true), h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 1))
+        assertEquals(listOf(true), h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1))
         assertEquals("abcd|efgh", h.editor.display)
         // A slide moves as far as it has arrows; the held-back first arrow counts once the second comes.
         h.advance(1_000)
-        assertEquals(List(3) { true }, h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3))
-        assertEquals("a|bcdefgh", h.editor.display)
+        assertEquals(List(3) { true }, h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 3))
+        assertEquals("abcdefg|h", h.editor.display)
         // A flick, 17 ms apart, is a slide too.
         h.advance(1_000)
-        h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 2, gapMs = 17)
-        assertEquals("abc|defgh", h.editor.display)
-        assertEquals(listOf("LEFT", "LEFT", "LEFT", "RIGHT", "RIGHT"), h.editor.events)
+        h.slide(KeyEvent.KEYCODE_DPAD_UP, 2, gapMs = 17)
+        assertEquals(listOf("RIGHT", "RIGHT", "RIGHT", "UP", "UP"), h.editor.events)
     }
 
     @Test
@@ -695,17 +694,17 @@ class InputSessionTest {
         val h = english { editor.setText("abcdefgh", cursor = 4) }
         h.advance(2_000)
         h.down(KeyEvent.KEYCODE_DEL)
-        assertEquals(List(5) { true }, h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 5, gapMs = 3))
+        assertEquals(List(5) { true }, h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 5, gapMs = 3))
         h.up(KeyEvent.KEYCODE_DEL)
         h.advance(100)
-        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3, gapMs = 20)
+        h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 3, gapMs = 20)
         assertEquals("abc|efgh", h.editor.display)
         // After the quiet time a slide needs two arrows again.
         h.advance(SurfaceGestureGate.QUIET_MS)
-        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 1)
+        h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1)
         assertEquals("abc|efgh", h.editor.display)
-        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 1)
-        assertEquals("a|bcefgh", h.editor.display)
+        h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1)
+        assertEquals("abcef|gh", h.editor.display)
     }
 
     @Test
@@ -713,13 +712,13 @@ class InputSessionTest {
         val wubi = wubi()
         wubi.type("bs")
         wubi.advance(2_000)
-        assertEquals(List(5) { true }, wubi.slide(KeyEvent.KEYCODE_DPAD_LEFT, 5))
+        assertEquals(List(5) { true }, wubi.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 5))
         assertEquals("bs", wubi.strip.state.buffer)
 
         val japanese = japanese()
         japanese.type("ko")
         japanese.advance(2_000)
-        assertEquals(List(5) { true }, japanese.slide(KeyEvent.KEYCODE_DPAD_LEFT, 5))
+        assertEquals(List(5) { true }, japanese.slide(KeyEvent.KEYCODE_DPAD_UP, 5))
         assertEquals("こ", japanese.strip.state.buffer)
         assertEquals("|", japanese.editor.display)
     }
@@ -773,6 +772,59 @@ class InputSessionTest {
         reduced.type("a")
         reduced.slide(KeyEvent.KEYCODE_DPAD_DOWN, 2, gapMs = 20)
         assertFalse(reduced.strip.toolbar.panelOpen)
+    }
+
+    @Test
+    fun aSlideLeftDeletesOneWordPerSlide() {
+        val h = english { editor.setText("hello big world") }
+        h.advance(2_000)
+        // A graze deletes nothing.
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 1)
+        assertEquals("hello big world|", h.editor.display)
+        h.advance(1_000)
+        assertEquals(List(4) { true }, h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 4))
+        assertEquals("hello big |", h.editor.display)
+        h.advance(1_000)
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3)
+        assertEquals("hello |", h.editor.display)
+        assertEquals(listOf("DELETE_WORD", "DELETE_WORD"), h.editor.events)
+    }
+
+    @Test
+    fun aSlideLeftDeletesTheSelectionOrWhatIsComposing() {
+        val h = english { editor.setText("hello world") }
+        h.editor.select(2, 8)
+        h.advance(2_000)
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 2)
+        assertEquals("he|rld", h.editor.display)
+
+        val japanese = japanese(FakeEditor().apply { setText("abc ") })
+        japanese.type("ko")
+        japanese.advance(2_000)
+        japanese.slide(KeyEvent.KEYCODE_DPAD_LEFT, 2)
+        assertEquals("", japanese.strip.state.buffer)
+        assertEquals("abc |", japanese.editor.display)
+    }
+
+    @Test
+    fun aSlideLeftFollowsTheSwipeSetting() {
+        val device = english { editor.setText("one two"); preferences.surfaceGesture = SurfaceGesture.DEVICE }
+        device.advance(2_000)
+        assertTrue(device.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT))
+        device.advance(40)
+        device.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("one |", device.editor.display)
+
+        val off = english { editor.setText("one two"); preferences.surfaceGesture = SurfaceGesture.OFF }
+        off.advance(2_000)
+        off.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3)
+        assertEquals("one two|", off.editor.display)
+
+        val reduced = english { editor.setText("one two") }
+        reduced.advance(2_000)
+        reduced.type("s")
+        reduced.slide(KeyEvent.KEYCODE_DPAD_LEFT, 2, gapMs = 20)
+        assertEquals("one twos|", reduced.editor.display)
     }
 
     @Test

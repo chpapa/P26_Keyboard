@@ -107,6 +107,14 @@ class EditorBridge(
         XFnAction.UP -> sendKey(KeyEvent.KEYCODE_DPAD_UP)
     }
 
+    override fun deleteWordBeforeCursor(): Boolean {
+        val ic = connection() ?: return false
+        if (!ic.getSelectedText(0).isNullOrEmpty()) return ic.commitText("", 1)
+        val before = ic.getTextBeforeCursor(WordDeletion.READ_LENGTH, 0) ?: return false
+        val length = WordDeletion.lengthBefore(before)
+        return length > 0 && ic.deleteSurroundingText(length, 0)
+    }
+
     override fun moveCursor(keyCode: Int, select: Boolean): Boolean {
         if (!select) return sendKey(keyCode)
         // A TextView selects only while its text holds a pressed Shift, which a Shift key-down

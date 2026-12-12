@@ -235,6 +235,11 @@ class InputSession(
             return true
         }
         val select = shiftHeld || shift.active
+        if (slide.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !select) {
+            // A slide left deletes a word, once per slide; Shift + slide left still selects.
+            if (slide.first) deleteWordBackward()
+            return true
+        }
         if (!select && mode == SurfaceGesture.DEVICE) return null
         if (!compositionEmpty) return true
         // In Reduced the first arrow of the slide was held back, so the session sends the arrows itself.
@@ -245,6 +250,20 @@ class InputSession(
             if (shiftHeld) shiftHoldSelected = true
         }
         return true
+    }
+
+    /** A slide left: drops what is composing, or else deletes the selection or the word before the cursor. */
+    private fun deleteWordBackward() {
+        lastManualSpace = null
+        when {
+            quickActive && quick.composing -> quick.discard()
+            engine.buffer.isNotEmpty() -> engine.clearComposition()
+            else -> {
+                editor.deleteWordBeforeCursor()
+                if (quickActive) quick.onForeignEdit()
+            }
+        }
+        render()
     }
 
     /** [index] counts within [strip]'s candidates. */
