@@ -107,8 +107,23 @@ class EditorBridge(
         XFnAction.UP -> sendKey(KeyEvent.KEYCODE_DPAD_UP)
     }
 
-    override fun moveCursor(keyCode: Int, select: Boolean): Boolean =
-        sendKey(keyCode, if (select) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
+    override fun moveCursor(keyCode: Int, select: Boolean): Boolean {
+        if (!select) return sendKey(keyCode)
+        // A TextView selects only while its text holds a pressed Shift, which a Shift key-down
+        // sets; web editors read the meta state of the arrow. So send both, as a keyboard does.
+        val ic = connection() ?: return false
+        val shift = KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
+        val time = SystemClock.uptimeMillis()
+        ic.beginBatchEdit()
+        return try {
+            ic.sendKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, 0, shift))
+            sendKey(keyCode, shift).also {
+                ic.sendKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0))
+            }
+        } finally {
+            ic.endBatchEdit()
+        }
+    }
 
     private fun sendKey(keyCode: Int, metaState: Int = 0): Boolean {
         val ic = connection() ?: return false
