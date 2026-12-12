@@ -72,4 +72,11 @@ adb logcat -v time -s PassportKey:D
 - 按实体键时手指会擦到触摸面：记录到 Backspace 按下 25 ms 后出现一次 `DPAD_DOWN`。
 - 系统设置中有 `TOUCH_ENABLE=1` 和 `KEYBOARD_MODE=keyboard`（`settings list system`），可能是厂商开关，未改动、未验证。
 
+键盘触摸面（2026-12-12 补测，`getevent -lt /dev/input/event3`，“键盘模式设置”为 keyboard）：
+- 一次滑动发出 2–4 个同方向方向键：慢速上下滑 2 个（偶尔 3 个），相隔 44–125 ms；快速轻扫 2 个，相隔 17–26 ms；左右滑 3–4 个，相隔 35–62 ms。两次滑动之间至少相隔约 390 ms。
+- 左右滑动确实发出 `KEY_LEFT` / `KEY_RIGHT`。
+- 手指静放在键面上不发事件；约 45 秒正常打字没有误触发方向键。
+- `getevent -pl` 显示该设备声明了多点触控（5 指，`ABS_MT_POSITION_X` 0–3232，`ABS_MT_POSITION_Y` 0–906，压力 0–255），但 keyboard 模式下只发方向键，应用拿不到触点位置。
+- 系统设置“键盘模式设置”可切换 keyboard / mouse（`settings get system KEYBOARD_MODE`）。mouse 模式下键面变成触控板，屏幕上出现鼠标指针，不适合打字，不采用。
+
 应用内处理见 `KeyMapper.isSurfaceGesture` 和 `SurfaceGestureGate`（设置项“键盘表面滑动”）。

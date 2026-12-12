@@ -12,6 +12,9 @@ interface EditorPort {
     fun normalBackspace(): Boolean
     fun performXCommand(command: XFnAction): Boolean
 
+    /** Sends the arrow [keyCode] to the editor; with [select], as Shift + arrow, which extends the selection. */
+    fun moveCursor(keyCode: Int, select: Boolean): Boolean
+
     /** Shows [text] as the composing text at the cursor, replacing the current composing text. */
     fun setComposing(text: String): Boolean
 

@@ -56,7 +56,7 @@ The P26 sends a slide on its touch-sensitive keyboard as arrow keys from a separ
 
 | Value | Rule |
 |---|---|
-| Reduced (default) | Swallowed while anything is composing, while a hardware key is held, and for 250 ms after a key press or release. Otherwise the first arrow of a slide is swallowed and the rest reach the app. A slide ends after 250 ms without an arrow |
+| Reduced (default) | Ignored while anything is composing, while a hardware key is held, and for 250 ms after a key press or release; such an arrow also starts the slide over. Otherwise the first arrow of a slide is held back: a lone arrow does nothing, and once a second arrow in the same direction comes, both move the cursor, then each further arrow. The keyboard sends these arrows to the app itself. A slide ends after 250 ms without an arrow or at an arrow in another direction |
 | As the device does | Every arrow reaches the app. In this profile it then ends the composition like any other key the keyboard does not handle |
 | Off | Every arrow from the surface is swallowed |
 

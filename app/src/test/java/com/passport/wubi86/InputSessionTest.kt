@@ -653,35 +653,59 @@ class InputSessionTest {
 
     // ---- slides on the keyboard surface ----
 
+    /** A slide as a P26 sends it: [count] arrows [gapMs] apart. Returns whether each was consumed. */
+    private fun SessionHarness.slide(keyCode: Int, count: Int, gapMs: Long = 45): List<Boolean> =
+        (1..count).map { surfaceKey(keyCode).also { advance(gapMs) } }
+
     @Test
-    fun reducedSwipeIgnoresAGrazeButLetsADeliberateSlideThrough() {
-        val h = english()
+    fun reducedSwipeIgnoresAGrazeButKeepsTheWholeOfASlide() {
+        val h = english { editor.setText("abcdefgh", cursor = 4) }
         h.advance(2_000)
-        // The first arrow of a slide is dropped; the rest move the cursor.
-        val skipped = SurfaceGestureGate.SKIPPED_PER_RUN
-        assertEquals(
-            List(skipped) { true } + List(3) { false },
-            (1..skipped + 3).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } },
-        )
-        // After a pause a new slide starts over.
+        // A lone arrow is a graze: nothing moves.
+        assertEquals(listOf(true), h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 1))
+        assertEquals("abcd|efgh", h.editor.display)
+        // A slide moves as far as it has arrows; the held-back first arrow counts once the second comes.
         h.advance(1_000)
-        assertTrue(h.surfaceKey(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals(List(3) { true }, h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3))
+        assertEquals("a|bcdefgh", h.editor.display)
+        // A flick, 17 ms apart, is a slide too.
+        h.advance(1_000)
+        h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 2, gapMs = 17)
+        assertEquals("abc|defgh", h.editor.display)
+        assertEquals(listOf("LEFT", "LEFT", "LEFT", "RIGHT", "RIGHT"), h.editor.events)
+    }
+
+    @Test
+    fun slidesAfterAPauseStartOver() {
+        val h = english { editor.setText("abcdefgh", cursor = 4) }
+        h.advance(2_000)
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        h.advance(SurfaceGestureGate.RUN_GAP_MS + 1)
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        h.advance(SurfaceGestureGate.RUN_GAP_MS + 1)
+        // Arrows in another direction do not finish a slide either.
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        h.advance(40)
+        h.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("abcd|efgh", h.editor.display)
     }
 
     @Test
     fun reducedSwipeIsIgnoredRightAfterAKeyPressAndWhileAKeyIsHeld() {
-        val h = english()
+        val h = english { editor.setText("abcdefgh", cursor = 4) }
         h.advance(2_000)
         h.down(KeyEvent.KEYCODE_DEL)
-        assertEquals(List(5) { true }, (1..5).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN) })
+        assertEquals(List(5) { true }, h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 5, gapMs = 3))
         h.up(KeyEvent.KEYCODE_DEL)
         h.advance(100)
-        assertEquals(List(5) { true }, (1..5).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } })
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 3, gapMs = 20)
+        assertEquals("abc|efgh", h.editor.display)
+        // After the quiet time a slide needs two arrows again.
         h.advance(SurfaceGestureGate.QUIET_MS)
-        assertEquals(
-            List(SurfaceGestureGate.SKIPPED_PER_RUN) { true } + false,
-            (0..SurfaceGestureGate.SKIPPED_PER_RUN).map { h.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN).also { h.advance(20) } },
-        )
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 1)
+        assertEquals("abc|efgh", h.editor.display)
+        h.slide(KeyEvent.KEYCODE_DPAD_LEFT, 1)
+        assertEquals("a|bcefgh", h.editor.display)
     }
 
     @Test
@@ -689,13 +713,13 @@ class InputSessionTest {
         val wubi = wubi()
         wubi.type("bs")
         wubi.advance(2_000)
-        assertEquals(List(5) { true }, (1..5).map { wubi.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT) })
+        assertEquals(List(5) { true }, wubi.slide(KeyEvent.KEYCODE_DPAD_LEFT, 5))
         assertEquals("bs", wubi.strip.state.buffer)
 
         val japanese = japanese()
         japanese.type("ko")
         japanese.advance(2_000)
-        assertEquals(List(5) { true }, (1..5).map { japanese.surfaceKey(KeyEvent.KEYCODE_DPAD_LEFT) })
+        assertEquals(List(5) { true }, japanese.slide(KeyEvent.KEYCODE_DPAD_LEFT, 5))
         assertEquals("こ", japanese.strip.state.buffer)
         assertEquals("|", japanese.editor.display)
     }

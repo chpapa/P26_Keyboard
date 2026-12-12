@@ -4,25 +4,34 @@ package com.passport.wubi86
 enum class SurfaceGesture {
     /** Every arrow key from the surface goes to the app, as the device intends. */
     DEVICE,
-    /** A graze does nothing; a deliberate slide with nothing composing still moves the cursor. */
+    /** A graze does nothing; a deliberate slide still moves the cursor. */
     REDUCED,
     /** The surface never moves the cursor. */
     OFF,
 }
 
+/** Part of a slide the gate let through: [steps] arrows of [keyCode]. [first] is true for the first part of a slide. */
+data class SurfaceSlide(val keyCode: Int, val steps: Int, val first: Boolean)
+
 /**
- * Decides which arrow keys from the keyboard surface are swallowed. In [SurfaceGesture.REDUCED]:
- * - never while letters are composing;
- * - not while a hardware key is held or within [QUIET_MS] after one was pressed or released,
- *   because pressing a key brushes the surface;
- * - not the first [SKIPPED_PER_RUN] arrows of a slide, so a touch that is not a slide does nothing.
+ * Groups the arrow keys from the keyboard surface into slides and decides which arrows count.
+ *
+ * A slide is a run of arrows in one direction with gaps of at most [RUN_GAP_MS]. On a P26
+ * (2026-12-12) a slide sends 2–4 arrows, 17–125 ms apart; a brush while typing sends one.
+ *
+ * In [SurfaceGesture.REDUCED] an arrow does not count while a hardware key is held or within
+ * [QUIET_MS] after one was pressed or released, because pressing a key brushes the surface; such
+ * an arrow also starts the slide over. The first arrow of a slide is held back: it counts only
+ * when a second one follows, and both count then. So a lone arrow does nothing and a slide keeps
+ * its full length.
  */
 class SurfaceGestureGate {
     private val heldKeys = HashSet<Int>()
     private var lastHardwareKeyTime = NEVER
     private var lastSurfaceTime = NEVER
+    private var runKey = 0
     private var runLength = 0
-    private val swallowedDowns = HashSet<Int>()
+    private var runStarted = false
 
     fun onHardwareKeyDown(keyCode: Int, eventTime: Long) {
         heldKeys += keyCode
@@ -34,29 +43,40 @@ class SurfaceGestureGate {
         lastHardwareKeyTime = eventTime
     }
 
-    /** Returns true when this arrow key-down from the surface must not reach the app. */
-    fun swallowDown(mode: SurfaceGesture, keyCode: Int, eventTime: Long, composing: Boolean): Boolean {
-        if (lastSurfaceTime == NEVER || eventTime - lastSurfaceTime > RUN_GAP_MS) runLength = 0
-        lastSurfaceTime = eventTime
-        runLength++
-        val swallow = when (mode) {
-            SurfaceGesture.DEVICE -> false
-            SurfaceGesture.OFF -> true
-            SurfaceGesture.REDUCED -> composing || heldKeys.isNotEmpty() ||
-                lastHardwareKeyTime != NEVER && eventTime - lastHardwareKeyTime < QUIET_MS ||
-                runLength <= SKIPPED_PER_RUN
+    /** An arrow key-down from the surface. Returns what of the slide counts now, or null for nothing. */
+    fun onArrow(mode: SurfaceGesture, keyCode: Int, eventTime: Long): SurfaceSlide? {
+        if (lastSurfaceTime == NEVER || eventTime - lastSurfaceTime > RUN_GAP_MS || keyCode != runKey) {
+            runKey = keyCode
+            runLength = 0
+            runStarted = false
         }
-        if (swallow) swallowedDowns += keyCode else swallowedDowns -= keyCode
-        return swallow
+        lastSurfaceTime = eventTime
+        val steps = when (mode) {
+            SurfaceGesture.OFF -> return null
+            SurfaceGesture.DEVICE -> 1
+            SurfaceGesture.REDUCED -> {
+                if (heldKeys.isNotEmpty() ||
+                    lastHardwareKeyTime != NEVER && eventTime - lastHardwareKeyTime < QUIET_MS) {
+                    runLength = 0
+                    return null
+                }
+                runLength++
+                when {
+                    runLength < CONFIRM_ARROWS -> return null
+                    runLength == CONFIRM_ARROWS -> CONFIRM_ARROWS
+                    else -> 1
+                }
+            }
+        }
+        val first = !runStarted
+        runStarted = true
+        return SurfaceSlide(keyCode, steps, first)
     }
-
-    /** Returns true when the matching key-down was swallowed, so the key-up must be too. */
-    fun swallowUp(keyCode: Int): Boolean = swallowedDowns.remove(keyCode)
 
     fun reset() {
         heldKeys.clear()
-        swallowedDowns.clear()
         runLength = 0
+        runStarted = false
         lastHardwareKeyTime = NEVER
         lastSurfaceTime = NEVER
     }
@@ -64,7 +84,8 @@ class SurfaceGestureGate {
     companion object {
         const val QUIET_MS = 250L
         const val RUN_GAP_MS = 250L
-        const val SKIPPED_PER_RUN = 1
+        /** Arrows in a row before a slide counts in [SurfaceGesture.REDUCED]. */
+        const val CONFIRM_ARROWS = 2
         private const val NEVER = Long.MIN_VALUE
     }
 }

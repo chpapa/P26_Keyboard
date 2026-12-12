@@ -30,6 +30,9 @@ class InputSession(
     private var phoneticCursor: Int? = null
     private var englishCandidates = emptyList<Candidate>()
     private val surfaceGate = SurfaceGestureGate()
+
+    /** Arrows from the surface whose key-down was consumed: their key-up is consumed too. */
+    private val surfaceDownsConsumed = HashSet<Int>()
     private val quick = QuickBehavior(editor, preferences, dictionaries::quickEngine, view)
     private val shift = ShiftLatch()
 
@@ -61,6 +64,7 @@ class InputSession(
     fun onStartInput(hasTextInput: Boolean, policy: FieldPolicy = FieldPolicy.TEXT, cursor: Int? = null) {
         this.hasTextInput = hasTextInput
         surfaceGate.reset()
+        surfaceDownsConsumed.clear()
         quick.onStartInput(policy, cursor)
         clearEnglishContext()
         lastManualSpace = null
@@ -146,8 +150,12 @@ class InputSession(
     /** Returns true when the key is consumed and must not reach the editor. */
     fun onKeyDown(key: KeyInput): Boolean {
         if (key.surface) {
-            // A swallowed slide is as if it never happened: no rule below sees it.
-            if (surfaceGate.swallowDown(preferences.surfaceGesture, key.keyCode, key.eventTime, !compositionEmpty)) return true
+            surfaceDownsConsumed -= key.keyCode
+            // Null: the arrow itself goes on to the editor, through the rules below.
+            onSurfaceArrow(key)?.let { consumed ->
+                if (consumed) surfaceDownsConsumed += key.keyCode
+                return consumed
+            }
         } else if (key.repeatCount == 0) {
             surfaceGate.onHardwareKeyDown(key.keyCode, key.eventTime)
         }
@@ -192,7 +200,7 @@ class InputSession(
     /** Returns true when the key is consumed and must not reach the editor. */
     fun onKeyUp(key: KeyInput): Boolean {
         if (key.surface) {
-            if (surfaceGate.swallowUp(key.keyCode)) return true
+            if (surfaceDownsConsumed.remove(key.keyCode)) return true
         } else {
             surfaceGate.onHardwareKeyUp(key.keyCode, key.eventTime)
         }
@@ -206,6 +214,22 @@ class InputSession(
         }
         applyActions(result.actions, shift = key.shift)
         return result.consumed
+    }
+
+    /**
+     * An arrow from a slide on the keyboard surface. Returns true when it is consumed (counted or
+     * not), or null when the arrow itself goes to the editor, as the device intends.
+     */
+    private fun onSurfaceArrow(key: KeyInput): Boolean? {
+        val mode = preferences.surfaceGesture
+        // A part of a slide that does not count is as if it never happened: no rule below sees it.
+        val slide = surfaceGate.onArrow(mode, key.keyCode, key.eventTime) ?: return true
+        if (mode == SurfaceGesture.DEVICE || !hasTextInput) return null
+        if (!compositionEmpty) return true
+        // The first arrow of the slide was held back, so the session sends the arrows itself.
+        repeat(slide.steps) { editor.moveCursor(slide.keyCode, select = false) }
+        if (quickActive) quick.onForeignEdit()
+        return true
     }
 
     /** [index] counts within [strip]'s candidates. */

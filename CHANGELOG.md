@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keyboard swipe, Reduced: a slide now moves the cursor as far as the keyboard reports, instead of one step less. The first arrow of a slide is held back and counts once a second one follows, so a lone brush still does nothing.
+
 ## 2.1 - 2026-12-11
 
 - Add the 繁體中文（香港）profile: 速成 (Quick) and English typed in one run. Letters compose in the text field; Space and Enter commit them as English; Chinese is committed by picking a candidate by touch or with Z + Q…O. Z + P shows the next page. Backspace straight after a pick restores the letters.

@@ -64,9 +64,13 @@ class FakeEditor(
         select(cursor, cursor)
     }
 
+    /** The fixed end of the selection; Shift + arrow moves the other end. */
+    private var anchor = 0
+
     fun select(start: Int, end: Int) {
         selectionStart = start
         selectionEnd = end
+        anchor = start
     }
 
     private fun replace(start: Int, end: Int, replacement: String) {
@@ -158,6 +162,30 @@ class FakeEditor(
             XFnAction.LEFT -> (selectionStart - 1).coerceAtLeast(0).let { select(it, it) }
             XFnAction.RIGHT -> (selectionEnd + 1).coerceAtMost(text.length).let { select(it, it) }
             else -> Unit
+        }
+        return true
+    }
+
+    /** Left and right move by one character; up and down only leave a mark in [events], as on one line. */
+    override fun moveCursor(keyCode: Int, select: Boolean): Boolean {
+        val name = when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> "LEFT"
+            KeyEvent.KEYCODE_DPAD_RIGHT -> "RIGHT"
+            KeyEvent.KEYCODE_DPAD_UP -> "UP"
+            else -> "DOWN"
+        }
+        events += if (select) "SHIFT+$name" else name
+        val focus = if (anchor == selectionStart) selectionEnd else selectionStart
+        val moved = when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> (focus - 1).coerceAtLeast(0)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> (focus + 1).coerceAtMost(text.length)
+            else -> focus
+        }
+        if (select) {
+            selectionStart = minOf(anchor, moved)
+            selectionEnd = maxOf(anchor, moved)
+        } else {
+            select(moved, moved)
         }
         return true
     }

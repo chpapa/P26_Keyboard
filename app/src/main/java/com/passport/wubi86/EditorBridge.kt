@@ -1,6 +1,7 @@
 package com.passport.wubi86
 
 import android.os.Build
+import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
@@ -106,10 +107,14 @@ class EditorBridge(
         XFnAction.UP -> sendKey(KeyEvent.KEYCODE_DPAD_UP)
     }
 
-    private fun sendKey(keyCode: Int): Boolean {
+    override fun moveCursor(keyCode: Int, select: Boolean): Boolean =
+        sendKey(keyCode, if (select) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
+
+    private fun sendKey(keyCode: Int, metaState: Int = 0): Boolean {
         val ic = connection() ?: return false
-        val down = ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-        val up = ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        val time = SystemClock.uptimeMillis()
+        val down = ic.sendKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_DOWN, keyCode, 0, metaState))
+        val up = ic.sendKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_UP, keyCode, 0, metaState))
         return down || up
     }
 
