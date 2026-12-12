@@ -60,6 +60,8 @@ The P26 sends a slide on its touch-sensitive keyboard as arrow keys from a separ
 | As the device does | Every arrow reaches the app. In this profile it then ends the composition like any other key the keyboard does not handle |
 | Off | Every arrow from the surface is swallowed |
 
+A slide **down** never moves the cursor: it opens the symbol panel, or closes it if open, once per slide, like the `@123` key. It does this while letters are composing too, and settles them first as `@123` does. It follows the setting: in Reduced it needs two arrows and is ignored right after a key; in "As the device does" its first arrow toggles the panel; Off ignores it. X + K still moves the cursor down.
+
 Arrow keys from any other device, and the X layer's own arrows, are not affected.
 
 ## 4. Candidates

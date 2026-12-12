@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Keyboard swipe, Reduced: a slide now moves the cursor as far as the keyboard reports, instead of one step less. The first arrow of a slide is held back and counts once a second one follows, so a lone brush still does nothing.
+- A slide down on the keyboard surface opens or closes the symbol panel, once per slide, as `@123` does; it also works while composing. Up, left and right still move the cursor; X + K still moves it down.
 
 ## 2.1 - 2026-12-11
 

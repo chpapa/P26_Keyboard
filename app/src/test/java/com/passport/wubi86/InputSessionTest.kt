@@ -725,6 +725,57 @@ class InputSessionTest {
     }
 
     @Test
+    fun aSlideDownOpensAndClosesTheSymbolPanelOncePerSlide() {
+        val h = english { editor.setText("abc") }
+        h.advance(2_000)
+        // A lone arrow is a graze.
+        h.slide(KeyEvent.KEYCODE_DPAD_DOWN, 1)
+        assertFalse(h.strip.toolbar.panelOpen)
+        h.advance(1_000)
+        assertEquals(List(3) { true }, h.slide(KeyEvent.KEYCODE_DPAD_DOWN, 3))
+        assertTrue(h.strip.toolbar.panelOpen)
+        h.advance(1_000)
+        h.slide(KeyEvent.KEYCODE_DPAD_DOWN, 2, gapMs = 17)
+        assertFalse(h.strip.toolbar.panelOpen)
+        assertEquals("abc|", h.editor.display)
+        assertEquals(emptyList<String>(), h.editor.events)
+    }
+
+    @Test
+    fun aSlideDownOpensThePanelWhileComposingAndSettlesTheLettersFirst() {
+        val h = japanese()
+        h.type("ko")
+        h.advance(2_000)
+        h.slide(KeyEvent.KEYCODE_DPAD_DOWN, 2)
+        assertTrue(h.strip.toolbar.panelOpen)
+        assertEquals("", h.strip.state.buffer)
+        assertEquals("こ|", h.editor.display)
+    }
+
+    @Test
+    fun aSlideDownFollowsTheSwipeSetting() {
+        val device = english { preferences.surfaceGesture = SurfaceGesture.DEVICE }
+        device.advance(2_000)
+        assertTrue(device.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN))
+        assertTrue(device.strip.toolbar.panelOpen)
+        device.advance(20)
+        device.surfaceKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(device.strip.toolbar.panelOpen)
+
+        val off = english { preferences.surfaceGesture = SurfaceGesture.OFF }
+        off.advance(2_000)
+        off.slide(KeyEvent.KEYCODE_DPAD_DOWN, 3)
+        assertFalse(off.strip.toolbar.panelOpen)
+
+        // Not within the quiet time after a key, so typing cannot open it.
+        val reduced = english()
+        reduced.advance(2_000)
+        reduced.type("a")
+        reduced.slide(KeyEvent.KEYCODE_DPAD_DOWN, 2, gapMs = 20)
+        assertFalse(reduced.strip.toolbar.panelOpen)
+    }
+
+    @Test
     fun swipeOffIgnoresEverythingAndDeviceIgnoresNothing() {
         val off = english { preferences.surfaceGesture = SurfaceGesture.OFF }
         off.advance(5_000)

@@ -224,7 +224,13 @@ class InputSession(
         val mode = preferences.surfaceGesture
         // A part of a slide that does not count is as if it never happened: no rule below sees it.
         val slide = surfaceGate.onArrow(mode, key.keyCode, key.eventTime) ?: return true
-        if (mode == SurfaceGesture.DEVICE || !hasTextInput) return null
+        if (!hasTextInput) return null
+        if (slide.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            // A slide down opens or closes the symbol panel, once per slide, even while composing.
+            if (slide.first) onSymbolPanelToggle()
+            return true
+        }
+        if (mode == SurfaceGesture.DEVICE) return null
         if (!compositionEmpty) return true
         // The first arrow of the slide was held back, so the session sends the arrows itself.
         repeat(slide.steps) { editor.moveCursor(slide.keyCode, select = false) }
@@ -277,7 +283,10 @@ class InputSession(
     /** The mode key gesture of the button row: the same as Z + Space. */
     fun onToolbarModeSwitch() = applyActions(listOf(KeyInterpreter.Action.ToggleMode))
 
-    /** The @123 key opens the symbol panel; the same key, then a down arrow, closes it. */
+    /**
+     * The @123 key opens the symbol panel; the same key, then a down arrow, closes it. A slide
+     * down on the keyboard surface does both.
+     */
     fun onSymbolPanelToggle() {
         if (panelOpen) {
             closePanel()
