@@ -152,6 +152,13 @@ class WubiImeService : InputMethodService() {
         return session.hasTextInput
     }
 
+    /**
+     * The stock rule turns down an implicit show (an app focusing its box in code, as Telegram does
+     * when you come back to a chat) whenever a hardware keyboard is attached, unless "show virtual
+     * keyboard" is on. The bar is made for the hardware keyboard, so any text box may show it.
+     */
+    override fun onShowInputRequested(flags: Int, configChange: Boolean): Boolean = session.hasTextInput
+
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         // A restart is the same text box; anything else is a new one, where the row starts hidden.
@@ -223,7 +230,13 @@ class WubiImeService : InputMethodService() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         syncDictionaryIfChanged()
         val consumed = traced({ "down ${describe(event)} consumed=$it" }) { session.onKeyDown(keyInput(keyCode, event)) }
+        // Typing into a box whose app never asked for the keyboard: show the bar now.
+        if (consumed) showBarIfHidden()
         return consumed || super.onKeyDown(keyCode, event)
+    }
+
+    private fun showBarIfHidden() {
+        if (Build.VERSION.SDK_INT >= 28 && session.hasTextInput && !isInputViewShown) requestShowSelf(0)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
