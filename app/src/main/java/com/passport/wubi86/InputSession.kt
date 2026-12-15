@@ -228,7 +228,7 @@ class InputSession(
     private fun onSurfaceArrow(key: KeyInput): Boolean? {
         val mode = preferences.surfaceGesture
         // A part of a slide that does not count is as if it never happened: no rule below sees it.
-        val slide = surfaceGate.onArrow(mode, key.keyCode, key.eventTime) ?: return true
+        val slide = surfaceGate.onArrow(mode, key.keyCode, key.eventTime, preferences.surfaceSensitivity) ?: return true
         if (!hasTextInput) return null
         if (slide.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
             // A slide down closes the emoji pane, or else opens or closes the symbol panel: once

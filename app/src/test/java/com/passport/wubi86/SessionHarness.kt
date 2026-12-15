@@ -217,6 +217,7 @@ class FakePreferences(override var profile: InputProfile = InputProfile.CHINESE)
     override var englishAutoCorrect = false
     override var quickLearning = true
     override var surfaceGesture = SurfaceGesture.REDUCED
+    override var surfaceSensitivity = SurfaceSensitivity.NORMAL
     override var quickAutoSpace = false
     override var quickFullwidthPunctuation = false
     var config = KeyInterpreter.Config()

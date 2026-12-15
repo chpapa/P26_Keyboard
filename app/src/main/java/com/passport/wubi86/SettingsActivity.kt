@@ -248,6 +248,27 @@ class SettingsActivity : Activity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         })
+        if (preferences.surfaceGesture == SurfaceGesture.REDUCED) {
+            val levels = listOf(
+                SurfaceSensitivity.NORMAL to R.string.key_swipe_sensitivity_normal,
+                SurfaceSensitivity.HIGH to R.string.key_swipe_sensitivity_high,
+                SurfaceSensitivity.HIGHEST to R.string.key_swipe_sensitivity_highest,
+            )
+            val level = levels.indexOfFirst { it.first == preferences.surfaceSensitivity }
+            addView(action(getString(R.string.key_swipe_sensitivity, getString(levels[level].second))) {
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(R.string.key_swipe_sensitivity_title)
+                    .setSingleChoiceItems(levels.map { getString(it.second) }.toTypedArray(), level) { dialog, index ->
+                        dialog.dismiss()
+                        if (index != level) {
+                            preferences.surfaceSensitivity = levels[index].first
+                            recreate()
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            })
+        }
         addView(timing(R.string.key_letter_hold, config.ordinaryLongPressMs.toInt(),
             InputPreferences.LETTER_MIN, InputPreferences.LETTER_MAX, 50, preferences::setLetterLongPressMs))
         addView(timing(R.string.key_z_hold, config.zLongPressMs.toInt(),

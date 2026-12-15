@@ -49,6 +49,7 @@ interface SessionPreferences {
     val englishAutoCorrect: Boolean
     val quickLearning: Boolean
     val surfaceGesture: SurfaceGesture
+    val surfaceSensitivity: SurfaceSensitivity
     val quickAutoSpace: Boolean
     val quickFullwidthPunctuation: Boolean
     fun snapshot(): KeyInterpreter.Config

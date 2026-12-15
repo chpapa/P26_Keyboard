@@ -106,4 +106,9 @@
     <string name="key_swipe_reduced">Reduced (ignored while typing)</string>
     <string name="key_swipe_device">As the device does</string>
     <string name="key_swipe_off">Off</string>
+    <string name="key_swipe_sensitivity">Swipe sensitivity · %1$s</string>
+    <string name="key_swipe_sensitivity_title">Swipe sensitivity</string>
+    <string name="key_swipe_sensitivity_normal">Normal</string>
+    <string name="key_swipe_sensitivity_high">High (sooner after typing)</string>
+    <string name="key_swipe_sensitivity_highest">Highest (a short brush counts)</string>
 </resources>

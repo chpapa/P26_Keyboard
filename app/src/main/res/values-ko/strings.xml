@@ -106,4 +106,9 @@
     <string name="key_swipe_reduced">오작동 줄이기(입력 중 무시)</string>
     <string name="key_swipe_device">기기 기본값</string>
     <string name="key_swipe_off">끄기</string>
+    <string name="key_swipe_sensitivity">스와이프 감도 · %1$s</string>
+    <string name="key_swipe_sensitivity_title">스와이프 감도</string>
+    <string name="key_swipe_sensitivity_normal">보통</string>
+    <string name="key_swipe_sensitivity_high">높음(입력 직후에도 반응)</string>
+    <string name="key_swipe_sensitivity_highest">최고(살짝 스쳐도 반응)</string>
 </resources>

@@ -106,4 +106,9 @@
     <string name="key_swipe_reduced">誤操作を減らす（入力中は無視）</string>
     <string name="key_swipe_device">端末の標準</string>
     <string name="key_swipe_off">オフ</string>
+    <string name="key_swipe_sensitivity">スワイプの感度 · %1$s</string>
+    <string name="key_swipe_sensitivity_title">スワイプの感度</string>
+    <string name="key_swipe_sensitivity_normal">標準</string>
+    <string name="key_swipe_sensitivity_high">高め（入力直後でも反応）</string>
+    <string name="key_swipe_sensitivity_highest">最高（軽く触れても反応）</string>
 </resources>

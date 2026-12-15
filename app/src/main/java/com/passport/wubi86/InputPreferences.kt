@@ -69,6 +69,13 @@ class InputPreferences(context: Context) : SessionPreferences {
         }
         set(value) = preferences.edit().putString(KEY_SURFACE_GESTURE, value.name).apply()
 
+    override var surfaceSensitivity: SurfaceSensitivity
+        get() {
+            val saved = preferences.getString(KEY_SURFACE_SENSITIVITY, null)
+            return SurfaceSensitivity.entries.firstOrNull { it.name == saved } ?: SurfaceSensitivity.NORMAL
+        }
+        set(value) = preferences.edit().putString(KEY_SURFACE_SENSITIVITY, value.name).apply()
+
     /** The recently used emoji, newest first. */
     var emojiRecents: List<String>
         get() = EmojiRecents.decode(preferences.getString(KEY_EMOJI_RECENTS, null))
@@ -123,6 +130,7 @@ class InputPreferences(context: Context) : SessionPreferences {
             .remove(KEY_Z_LONG)
             .remove(KEY_X_HOLD)
             .remove(KEY_X_ENABLED)
+            .remove(KEY_SURFACE_SENSITIVITY)
             .apply()
     }
 
@@ -160,6 +168,7 @@ class InputPreferences(context: Context) : SessionPreferences {
         const val QUICK_VARIANT_CJ5 = "cj5"
 
         private const val KEY_SURFACE_GESTURE = "surface_gesture"
+        private const val KEY_SURFACE_SENSITIVITY = "surface_sensitivity"
         private const val KEY_EMOJI_RECENTS = "emoji_recents"
         private const val FILE_NAME = "input_preferences"
         private const val KEY_LETTER_LONG = "letter_long_press_ms"

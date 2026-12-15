@@ -110,4 +110,9 @@
     <string name="key_swipe_reduced">减少误触（输入中忽略）</string>
     <string name="key_swipe_device">按设备默认</string>
     <string name="key_swipe_off">关闭</string>
+    <string name="key_swipe_sensitivity">键盘滑动灵敏度 · %1$s</string>
+    <string name="key_swipe_sensitivity_title">键盘滑动灵敏度</string>
+    <string name="key_swipe_sensitivity_normal">标准</string>
+    <string name="key_swipe_sensitivity_high">较高（打字后更快可滑）</string>
+    <string name="key_swipe_sensitivity_highest">最高（轻扫一下也算）</string>
 </resources>

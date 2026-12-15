@@ -700,11 +700,33 @@ class InputSessionTest {
         h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 3, gapMs = 20)
         assertEquals("abc|efgh", h.editor.display)
         // After the quiet time a slide needs two arrows again.
-        h.advance(SurfaceGestureGate.QUIET_MS)
+        h.advance(SurfaceSensitivity.NORMAL.quietMs)
         h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1)
         assertEquals("abc|efgh", h.editor.display)
         h.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1)
         assertEquals("abcef|gh", h.editor.display)
+    }
+
+    @Test
+    fun higherSwipeSensitivityCountsSlidesSoonerAfterTyping() {
+        val high = english { editor.setText("abcdefgh", cursor = 4); preferences.surfaceSensitivity = SurfaceSensitivity.HIGH }
+        high.advance(2_000)
+        high.type("x")
+        high.advance(SurfaceSensitivity.HIGH.quietMs)
+        high.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1)
+        assertEquals("abcdx|efgh", high.editor.display)
+        high.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1)
+        assertEquals("abcdxef|gh", high.editor.display)
+
+        val highest = english { editor.setText("abcdefgh", cursor = 4); preferences.surfaceSensitivity = SurfaceSensitivity.HIGHEST }
+        highest.advance(2_000)
+        highest.type("x")
+        // Still nothing within the quiet time, but after it a single arrow counts.
+        highest.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1, gapMs = SurfaceSensitivity.HIGHEST.quietMs + 1)
+        assertEquals("abcdx|efgh", highest.editor.display)
+        highest.advance(SurfaceGestureGate.RUN_GAP_MS)
+        highest.slide(KeyEvent.KEYCODE_DPAD_RIGHT, 1)
+        assertEquals("abcdxe|fgh", highest.editor.display)
     }
 
     @Test

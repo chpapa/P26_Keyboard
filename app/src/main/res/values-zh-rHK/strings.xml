@@ -107,4 +107,9 @@
     <string name="key_swipe_reduced">減少誤觸（輸入中忽略）</string>
     <string name="key_swipe_device">按裝置預設</string>
     <string name="key_swipe_off">關閉</string>
+    <string name="key_swipe_sensitivity">鍵盤滑動靈敏度 · %1$s</string>
+    <string name="key_swipe_sensitivity_title">鍵盤滑動靈敏度</string>
+    <string name="key_swipe_sensitivity_normal">標準</string>
+    <string name="key_swipe_sensitivity_high">較高（打字後更快可滑）</string>
+    <string name="key_swipe_sensitivity_highest">最高（輕掃一下也算）</string>
 </resources>

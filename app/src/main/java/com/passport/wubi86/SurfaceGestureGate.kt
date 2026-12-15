@@ -10,6 +10,17 @@ enum class SurfaceGesture {
     OFF,
 }
 
+/**
+ * How readily [SurfaceGesture.REDUCED] lets a slide through: an arrow counts only [quietMs] or more
+ * after a key was pressed or released, and a slide counts from its [confirmArrows]th arrow.
+ */
+enum class SurfaceSensitivity(val quietMs: Long, val confirmArrows: Int) {
+    NORMAL(quietMs = 250, confirmArrows = 2),
+    HIGH(quietMs = 150, confirmArrows = 2),
+    /** A single arrow counts: a short slide works, and so does a graze outside the quiet time. */
+    HIGHEST(quietMs = 100, confirmArrows = 1),
+}
+
 /** Part of a slide the gate let through: [steps] arrows of [keyCode]. [first] is true for the first part of a slide. */
 data class SurfaceSlide(val keyCode: Int, val steps: Int, val first: Boolean)
 
@@ -20,10 +31,10 @@ data class SurfaceSlide(val keyCode: Int, val steps: Int, val first: Boolean)
  * (2026-12-12) a slide sends 2–4 arrows, 17–125 ms apart; a brush while typing sends one.
  *
  * In [SurfaceGesture.REDUCED] an arrow does not count while a hardware key is held or within
- * [QUIET_MS] after one was pressed or released, because pressing a key brushes the surface; such
- * an arrow also starts the slide over. The first arrow of a slide is held back: it counts only
- * when a second one follows, and both count then. So a lone arrow does nothing and a slide keeps
- * its full length.
+ * [SurfaceSensitivity.quietMs] after one was pressed or released, because pressing a key brushes
+ * the surface; such an arrow also starts the slide over. The first arrows of a slide are held back
+ * until there are [SurfaceSensitivity.confirmArrows] of them, and all count then. So at the normal
+ * sensitivity a lone arrow does nothing and a slide keeps its full length.
  */
 class SurfaceGestureGate {
     private val heldKeys = HashSet<Int>()
@@ -44,7 +55,12 @@ class SurfaceGestureGate {
     }
 
     /** An arrow key-down from the surface. Returns what of the slide counts now, or null for nothing. */
-    fun onArrow(mode: SurfaceGesture, keyCode: Int, eventTime: Long): SurfaceSlide? {
+    fun onArrow(
+        mode: SurfaceGesture,
+        keyCode: Int,
+        eventTime: Long,
+        sensitivity: SurfaceSensitivity = SurfaceSensitivity.NORMAL,
+    ): SurfaceSlide? {
         if (lastSurfaceTime == NEVER || eventTime - lastSurfaceTime > RUN_GAP_MS || keyCode != runKey) {
             runKey = keyCode
             runLength = 0
@@ -56,14 +72,14 @@ class SurfaceGestureGate {
             SurfaceGesture.DEVICE -> 1
             SurfaceGesture.REDUCED -> {
                 if (heldKeys.isNotEmpty() ||
-                    lastHardwareKeyTime != NEVER && eventTime - lastHardwareKeyTime < QUIET_MS) {
+                    lastHardwareKeyTime != NEVER && eventTime - lastHardwareKeyTime < sensitivity.quietMs) {
                     runLength = 0
                     return null
                 }
                 runLength++
                 when {
-                    runLength < CONFIRM_ARROWS -> return null
-                    runLength == CONFIRM_ARROWS -> CONFIRM_ARROWS
+                    runLength < sensitivity.confirmArrows -> return null
+                    runLength == sensitivity.confirmArrows -> runLength
                     else -> 1
                 }
             }
@@ -82,10 +98,7 @@ class SurfaceGestureGate {
     }
 
     companion object {
-        const val QUIET_MS = 250L
         const val RUN_GAP_MS = 250L
-        /** Arrows in a row before a slide counts in [SurfaceGesture.REDUCED]. */
-        const val CONFIRM_ARROWS = 2
         private const val NEVER = Long.MIN_VALUE
     }
 }
