@@ -72,7 +72,7 @@ class InputPreferences(context: Context) : SessionPreferences {
     override var surfaceSensitivity: SurfaceSensitivity
         get() {
             val saved = preferences.getString(KEY_SURFACE_SENSITIVITY, null)
-            return SurfaceSensitivity.entries.firstOrNull { it.name == saved } ?: SurfaceSensitivity.NORMAL
+            return SurfaceSensitivity.entries.firstOrNull { it.name == saved } ?: SurfaceSensitivity.HIGHEST
         }
         set(value) = preferences.edit().putString(KEY_SURFACE_SENSITIVITY, value.name).apply()
 

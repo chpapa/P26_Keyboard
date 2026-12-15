@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add Swipe sensitivity under Keyboard swipe, Reduced. Normal is as before: a slide counts 250 ms after a key and from its second arrow. High counts from 150 ms after a key. Highest counts from 100 ms after a key, and a single arrow counts, so a short slide works but so does a brush.
+- Add Swipe sensitivity under Keyboard swipe, Reduced, and make the keyboard surface more sensitive by default. Highest, the new default, counts a slide from 100 ms after a key and from its first arrow, so a short slide works but so does a brush. High counts from 150 ms after a key and from the second arrow. Normal is the old behaviour: 250 ms and the second arrow.
 - Add an emoji pane. The emoji key takes the place of the mode label in the button row; the mode (五 / 速 / EN) is now a small mark in that key's corner, and a long press on the key opens the input method picker. The pane has ten emoji in a row and scrolls up and down. Its first tab is the recently used emoji (the last 40) and is shown first; until one has been used, the first group is shown. The other tabs are the nine Unicode groups. Emoji that the device font cannot draw are left out, and skin tone variants are not listed. The hardware keys type as usual while the pane is open; a slide down on the keyboard surface or the down arrow closes it.
 - Keyboard swipe, Reduced: a slide now moves the cursor as far as the keyboard reports, instead of one step less. The first arrow of a slide is held back and counts once a second one follows, so a lone brush still does nothing.
 - A slide down on the keyboard surface opens or closes the symbol panel, once per slide, as `@123` does; it also works while composing. Up, left and right still move the cursor; X + K still moves it down.
