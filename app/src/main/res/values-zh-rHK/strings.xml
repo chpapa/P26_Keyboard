@@ -7,6 +7,8 @@
     <string name="toolbar_symbols_close">關閉符號面板</string>
     <string name="toolbar_symbols_page">符號第 %1$d 頁，共 %2$d 頁，切換</string>
     <string name="toolbar_space">空格</string>
+    <string name="toolbar_backspace">刪除</string>
+    <string name="toolbar_enter">輸入</string>
     <string name="toolbar_emoji_open">開啟表情符號</string>
     <string name="toolbar_emoji_close">關閉表情符號</string>
     <string name="emoji_recent">最近使用</string>

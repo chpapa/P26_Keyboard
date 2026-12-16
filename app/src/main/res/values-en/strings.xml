@@ -7,6 +7,8 @@
     <string name="toolbar_symbols_close">Close symbols</string>
     <string name="toolbar_symbols_page">Symbols page %1$d of %2$d, switch page</string>
     <string name="toolbar_space">Space</string>
+    <string name="toolbar_backspace">Backspace</string>
+    <string name="toolbar_enter">Enter</string>
     <string name="toolbar_emoji_open">Open emoji</string>
     <string name="toolbar_emoji_close">Close emoji</string>
     <string name="emoji_recent">Recently used</string>

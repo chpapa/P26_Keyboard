@@ -305,9 +305,52 @@ class ToolbarSessionTest {
         h.type("zxs")
         assertEquals("¥€÷|", h.editor.display)
         h.panelPage()
+        h.panelPage()
         assertEquals(0, h.strip.toolbar.panelPage)
         h.type("z")
         assertEquals("¥€÷*|", h.editor.display)
+    }
+
+    @Test
+    fun theLetterPageTypesPlainLettersInEveryProfile() {
+        for (h in listOf(quick(), wubi(), english())) {
+            h.symbolsKey()
+            h.panelPage()
+            h.panelPage()
+            assertEquals(SymbolPanelLayout.LETTER_PAGE, h.strip.toolbar.panelPage)
+            h.panelTouch(SessionHarness.keyOf('p'))
+            h.panelTouch(SessionHarness.keyOf('w'))
+            h.type("d")
+            assertEquals("pwd|", h.editor.display)
+        }
+    }
+
+    @Test
+    fun theLetterPageTakesTheOnScreenShift() {
+        val h = english()
+        h.symbolsKey()
+        h.panelPage()
+        h.panelPage()
+        h.shiftTap()
+        h.panelTouch(SessionHarness.keyOf('a'))
+        h.panelTouch(SessionHarness.keyOf('b'))
+        assertEquals("Ab|", h.editor.display)
+        assertEquals(ShiftLatch.State.OFF, h.strip.toolbar.shift)
+    }
+
+    @Test
+    fun theLetterPageHasBackspaceAndEnter() {
+        val h = english()
+        h.editor.hasEditorAction = true
+        h.symbolsKey()
+        h.panelPage()
+        h.panelPage()
+        h.panelTouch(SessionHarness.keyOf('a'))
+        h.panelTouch(SessionHarness.keyOf('b'))
+        h.panelTouch(KeyEvent.KEYCODE_DEL)
+        assertEquals("a|", h.editor.display)
+        h.panelTouch(KeyEvent.KEYCODE_ENTER)
+        assertEquals(listOf("action"), h.editor.events)
     }
 
     @Test

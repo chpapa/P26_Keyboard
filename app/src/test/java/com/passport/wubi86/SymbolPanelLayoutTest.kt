@@ -25,6 +25,13 @@ class SymbolPanelLayoutTest {
     }
 
     @Test
+    fun theLetterPageIsAPlainEnglishKeyboard() {
+        assertEquals("q w e r t y u i o p", rowText(SymbolPanelLayout.LETTER_PAGE, "qwertyuiop"))
+        assertEquals("a s d f g h j k l", rowText(SymbolPanelLayout.LETTER_PAGE, "asdfghjkl"))
+        assertEquals("z x c v b n m", rowText(SymbolPanelLayout.LETTER_PAGE, "zxcvbnm"))
+    }
+
+    @Test
     fun everyLetterHasOneSymbolOnEveryPage() {
         for (page in 0 until SymbolPanelLayout.PAGE_COUNT) {
             val symbols = SymbolPanelLayout.symbols(page)
@@ -37,7 +44,7 @@ class SymbolPanelLayoutTest {
     fun otherKeysAndPagesHaveNoSymbol() {
         assertNull(SymbolPanelLayout.symbol(0, KeyEvent.KEYCODE_SPACE))
         assertNull(SymbolPanelLayout.symbol(0, KeyEvent.KEYCODE_DEL))
-        assertNull(SymbolPanelLayout.symbol(2, KeyEvent.KEYCODE_Q))
+        assertNull(SymbolPanelLayout.symbol(SymbolPanelLayout.PAGE_COUNT, KeyEvent.KEYCODE_Q))
         assertNull(SymbolPanelLayout.symbol(-1, KeyEvent.KEYCODE_Q))
     }
 

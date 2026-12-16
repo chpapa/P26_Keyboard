@@ -10,6 +10,8 @@
     <string name="toolbar_symbols_close">关闭符号面板</string>
     <string name="toolbar_symbols_page">符号第 %1$d 页，共 %2$d 页，切换</string>
     <string name="toolbar_space">空格</string>
+    <string name="toolbar_backspace">删除</string>
+    <string name="toolbar_enter">回车</string>
     <string name="toolbar_emoji_open">打开表情面板</string>
     <string name="toolbar_emoji_close">关闭表情面板</string>
     <string name="emoji_recent">最近使用</string>

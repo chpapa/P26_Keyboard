@@ -3,11 +3,16 @@ package com.passport.wubi86
 import android.view.KeyEvent
 
 /**
- * The on-screen symbol panel: two pages, laid out like the hardware letter rows. A hardware
- * letter types the symbol shown on its key while the panel is open.
+ * The on-screen symbol panel: two symbol pages and a letter page, laid out like the hardware
+ * letter rows. A hardware letter types the symbol shown on its key while the panel is open.
+ *
+ * The letter page is a plain English keyboard for when the hardware keys stop typing: it types
+ * a–z (capitals with the on-screen Shift) and puts Backspace and Enter where Space is, so a
+ * password can be typed and sent from the lock screen.
  */
 object SymbolPanelLayout {
-    const val PAGE_COUNT = 2
+    const val PAGE_COUNT = 3
+    const val LETTER_PAGE = 2
 
     /** One cell of the panel. [keyCode] is the hardware key it mirrors; [columns] is its width. */
     data class Cell(val keyCode: Int, val columns: Int = 1) {
@@ -39,7 +44,14 @@ object SymbolPanelLayout {
             "A_", "S÷", "D±", "F•", "G\\", "H|", "J¤", "K«", "L»",
             "Z¥", "X€", "C£", "V$", "B¡", "N¿", "M.",
         ),
+        ('A'..'Z').associate { keyOf(it) to it.lowercase() },
     )
+
+    /**
+     * The keys that take the place of Space on the letter page, each one column wide, in order.
+     * They are not on the other pages.
+     */
+    val letterPageSpaceKeys: List<Int> = listOf(KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_ENTER)
 
     /** The symbol of the hardware letter [keyCode] on [page] (from 0), or null for any other key. */
     fun symbol(page: Int, keyCode: Int): String? = pages.getOrNull(page)?.get(keyCode)

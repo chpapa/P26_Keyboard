@@ -361,17 +361,21 @@ class InputSession(
 
     /**
      * A key of the open panel, touched or pressed as the hardware letter [keyCode]: types its
-     * symbol on the current page. [KeyEvent.KEYCODE_SPACE] is the panel's own Space key.
+     * symbol on the current page. [KeyEvent.KEYCODE_SPACE] is the panel's own Space key;
+     * [KeyEvent.KEYCODE_DEL] and [KeyEvent.KEYCODE_ENTER] are the letter page's.
      */
     fun onPanelKey(keyCode: Int) {
         if (!panelOpen) return
-        if (keyCode == KeyEvent.KEYCODE_SPACE) {
-            applyActions(listOf(KeyInterpreter.Action.Space))
-            return
+        when (keyCode) {
+            KeyEvent.KEYCODE_SPACE -> return applyActions(listOf(KeyInterpreter.Action.Space))
+            KeyEvent.KEYCODE_DEL -> return applyActions(listOf(KeyInterpreter.Action.Backspace))
+            KeyEvent.KEYCODE_ENTER -> return applyActions(listOf(KeyInterpreter.Action.Enter))
         }
         val symbol = SymbolPanelLayout.symbol(panelPage, keyCode) ?: return
         lastManualSpace = null
-        commitLiteral(symbol)
+        // The letter page: the on-screen Shift makes a capital, as it does for a hardware letter.
+        val capital = panelPage == SymbolPanelLayout.LETTER_PAGE && shift.consume()
+        commitLiteral(if (capital) symbol.uppercase() else symbol)
         render()
     }
 

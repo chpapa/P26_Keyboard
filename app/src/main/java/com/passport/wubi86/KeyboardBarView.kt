@@ -54,6 +54,9 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
 
     // Declared before the keys below: key() adds to allKeys during construction.
     private val panelKeys = HashMap<Int, BarKeyView>()
+    /** The panel's Space, and the letter page's keys that take its place. */
+    private var panelSpaceKey: BarKeyView? = null
+    private val letterPageKeys = ArrayList<BarKeyView>()
     private val allKeys = ArrayList<BarKeyView>()
 
     private val shiftKey = key(special = true) { listener?.onShift() }.apply {
@@ -174,6 +177,20 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
                 if (cell.isSpace) {
                     view.icon = BarKeyView.Icon.SPACE
                     view.contentDescription = context.getString(R.string.toolbar_space)
+                    panelSpaceKey = view
+                    SymbolPanelLayout.letterPageSpaceKeys.forEachIndexed { index, keyCode ->
+                        val extra = key(special = true) { listener?.onPanelKey(keyCode) }
+                        if (keyCode == KeyEvent.KEYCODE_DEL) {
+                            extra.icon = BarKeyView.Icon.BACKSPACE
+                            extra.contentDescription = context.getString(R.string.toolbar_backspace)
+                        } else {
+                            extra.icon = BarKeyView.Icon.ENTER
+                            extra.contentDescription = context.getString(R.string.toolbar_enter)
+                        }
+                        extra.visibility = View.GONE
+                        letterPageKeys += extra
+                        grid.addCell(extra, PanelGridLayout.Cell(rowIndex, column + index))
+                    }
                 } else {
                     view.corner = SymbolPanelLayout.keyLabel(cell.keyCode).toString()
                     panelKeys[cell.keyCode] = view
@@ -218,11 +235,17 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         emojiPane.visibility = if (toolbar.emojiOpen) View.VISIBLE else View.GONE
         panel.visibility = if (toolbar.panelOpen) View.VISIBLE else View.GONE
         val symbols = SymbolPanelLayout.symbols(toolbar.panelPage)
+        val letterPage = toolbar.panelPage == SymbolPanelLayout.LETTER_PAGE
+        val capitals = letterPage && toolbar.shift != ShiftLatch.State.OFF
         panelKeys.forEach { (keyCode, view) ->
-            val symbol = symbols[keyCode].orEmpty()
+            val symbol = symbols[keyCode].orEmpty().let { if (capitals) it.uppercase() else it }
             view.label = symbol
             view.contentDescription = symbol
+            // The letter page shows the letters themselves: the hardware letter in the corner would repeat it.
+            view.corner = if (letterPage) "" else SymbolPanelLayout.keyLabel(keyCode).toString()
         }
+        panelSpaceKey?.visibility = if (letterPage) View.GONE else View.VISIBLE
+        letterPageKeys.forEach { it.visibility = if (letterPage) View.VISIBLE else View.GONE }
         pageKey.icon = BarKeyView.Icon.PAGE_DOTS
         pageKey.activeDot = toolbar.panelPage
         pageKey.contentDescription = context.getString(
@@ -271,7 +294,7 @@ internal class BarKeyView(
     textSp: Float,
     bold: Boolean,
 ) : View(context) {
-    enum class Icon { SHIFT_OFF, SHIFT_ONCE, SHIFT_LOCK, CHEVRON_DOWN, SPACE, PAGE_DOTS, EMOJI }
+    enum class Icon { SHIFT_OFF, SHIFT_ONCE, SHIFT_LOCK, CHEVRON_DOWN, SPACE, PAGE_DOTS, EMOJI, BACKSPACE, ENTER }
 
     private val density = resources.displayMetrics.density
     private val scaledDensity = density * resources.configuration.fontScale
@@ -333,6 +356,8 @@ internal class BarKeyView(
             Icon.SPACE -> drawSpace(canvas, centerX, centerY)
             Icon.PAGE_DOTS -> drawDots(canvas, centerX, centerY)
             Icon.EMOJI -> drawFace(canvas, centerX, centerY)
+            Icon.BACKSPACE -> drawBackspace(canvas, centerX, centerY)
+            Icon.ENTER -> drawEnter(canvas, centerX, centerY)
             null -> if (label.isNotEmpty()) {
                 textPaint.color = palette.text
                 if (tab && !isSelected) textPaint.alpha = TAB_DIMMED_ALPHA
@@ -416,14 +441,57 @@ internal class BarKeyView(
         canvas.drawPath(path, iconPaint)
     }
 
+    /** One dot per page, in a column: the page key is one column wide and two rows tall. */
     private fun drawDots(canvas: Canvas, centerX: Float, centerY: Float) {
         val unit = density
         iconPaint.style = Paint.Style.FILL
         for (dot in 0 until SymbolPanelLayout.PAGE_COUNT) {
             iconPaint.color = if (dot == activeDot) palette.highlight else palette.dotInactive
             val offset = (dot - (SymbolPanelLayout.PAGE_COUNT - 1) / 2f) * 12f * unit
-            canvas.drawCircle(centerX + offset, centerY, 3.5f * unit, iconPaint)
+            canvas.drawCircle(centerX, centerY + offset, 3.5f * unit, iconPaint)
         }
+    }
+
+    /** A key cap pointing left with a cross in it. */
+    private fun drawBackspace(canvas: Canvas, centerX: Float, centerY: Float) {
+        val unit = density
+        val left = centerX - 11f * unit
+        val right = centerX + 10f * unit
+        val half = 7f * unit
+        path.rewind()
+        path.moveTo(left, centerY)
+        path.lineTo(left + 6f * unit, centerY - half)
+        path.lineTo(right, centerY - half)
+        path.lineTo(right, centerY + half)
+        path.lineTo(left + 6f * unit, centerY + half)
+        path.close()
+        val crossX = centerX + 2f * unit
+        val cross = 3f * unit
+        path.moveTo(crossX - cross, centerY - cross)
+        path.lineTo(crossX + cross, centerY + cross)
+        path.moveTo(crossX + cross, centerY - cross)
+        path.lineTo(crossX - cross, centerY + cross)
+        iconPaint.color = palette.text
+        iconPaint.style = Paint.Style.STROKE
+        canvas.drawPath(path, iconPaint)
+    }
+
+    /** A return arrow: down from the top right, then left to an arrowhead. */
+    private fun drawEnter(canvas: Canvas, centerX: Float, centerY: Float) {
+        val unit = density
+        val right = centerX + 9f * unit
+        val left = centerX - 9f * unit
+        val baseline = centerY + 4f * unit
+        path.rewind()
+        path.moveTo(right, centerY - 8f * unit)
+        path.lineTo(right, baseline)
+        path.lineTo(left, baseline)
+        path.moveTo(left + 5f * unit, baseline - 5f * unit)
+        path.lineTo(left, baseline)
+        path.lineTo(left + 5f * unit, baseline + 5f * unit)
+        iconPaint.color = palette.text
+        iconPaint.style = Paint.Style.STROKE
+        canvas.drawPath(path, iconPaint)
     }
 
     private companion object {
