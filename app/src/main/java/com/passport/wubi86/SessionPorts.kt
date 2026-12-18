@@ -17,6 +17,10 @@ data class KeyInput(
     val deviceKeyCode: Int = keyCode,
     /** An arrow key made by sliding on the keyboard surface, not by a key. */
     val surface: Boolean = false,
+    /** Alt is held (Titan). */
+    val alt: Boolean = false,
+    /** What the key types with Alt, from the device's key character map; 0 if nothing. */
+    val altChar: Int = 0,
 )
 
 /** What the candidate row shows. */
@@ -36,11 +40,14 @@ data class ToolbarState(
     val panelPage: Int = 0,
     /** The emoji pane is open. It and the symbol panel are never open together. */
     val emojiOpen: Boolean = false,
+    /** On the Titan there is no button row, and the panel has no letter page. */
+    val deviceMode: DeviceMode = DeviceMode.P26,
 )
 
 /** The settings the session reads. [InputPreferences] is the real implementation. */
 interface SessionPreferences {
     val profile: InputProfile
+    val deviceMode: DeviceMode
     val englishSuggestions: Boolean
     val englishSpaceAfterCandidate: Boolean
     val englishQuickPeriod: Boolean

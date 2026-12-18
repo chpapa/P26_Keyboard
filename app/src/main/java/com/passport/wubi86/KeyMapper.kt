@@ -14,7 +14,12 @@ object KeyMapper {
     private const val SURFACE_DEVICE_NAME = "touch_kbd"
 
     fun logicalKey(event: KeyEvent): Int {
-        // Keep device-specific corrections here after recording Passport evidence.
+        // The Titan 2 Elite's right Shift (scan 54) reaches Android as Ctrl.
+        if (event.keyCode == KeyEvent.KEYCODE_CTRL_LEFT && event.scanCode == TITAN_RIGHT_SHIFT_SCAN &&
+            event.device?.name == TITAN_KEYBOARD_NAME) return KeyEvent.KEYCODE_SHIFT_RIGHT
         return event.keyCode
     }
+
+    private const val TITAN_KEYBOARD_NAME = "TitanKey"
+    private const val TITAN_RIGHT_SHIFT_SCAN = 54
 }

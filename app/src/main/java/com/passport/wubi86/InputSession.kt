@@ -49,6 +49,24 @@ class InputSession(
     /** Letter keys that went down while the symbol panel was open: their key-up is consumed too. */
     private val panelKeysDown = HashSet<Int>()
 
+    // ---- the Titan's own keys: Sym, Shift and Alt ----
+    private val titan: Boolean get() = preferences.deviceMode == DeviceMode.TITAN
+
+    /** Keys whose key-down the Titan rules consumed: their key-up is consumed too. */
+    private val titanKeysDown = HashSet<Int>()
+    private val hardwareShiftsDown = HashSet<Int>()
+    private val hardwareShiftHeld: Boolean get() = hardwareShiftsDown.isNotEmpty()
+
+    /** A modifier went down and nothing else was pressed since: its release is a tap. */
+    private var modifierTapPending: Int? = null
+
+    /** A tapped Shift or Alt applies to the next key only. */
+    private var oneShotShift = false
+    private var oneShotAlt = false
+
+    /** When Sym last opened the symbol panel: a second Sym soon after switches to the emoji pane. */
+    private var symOpenedPanelAt = Long.MIN_VALUE / 2
+
     var toolbar: ToolbarState = ToolbarState()
         private set
 
@@ -116,6 +134,17 @@ class InputSession(
         render()
     }
 
+    /** The device setting changed: the bar is laid out again, with the panes closed. */
+    fun onDeviceModeChanged() {
+        closePanes()
+        hardwareShiftsDown.clear()
+        titanKeysDown.clear()
+        modifierTapPending = null
+        oneShotShift = false
+        oneShotAlt = false
+        render()
+    }
+
     fun onEnglishSettingsChanged() {
         clearEnglishContext()
         render()
@@ -154,7 +183,8 @@ class InputSession(
 
     /** Returns true when the key is consumed and must not reach the editor. */
     fun onKeyDown(key: KeyInput): Boolean {
-        if (key.surface) {
+        if (titan && !key.surface) titanKeyDown(key)?.let { return it }
+        if (key.surface && !titan) {
             surfaceDownsConsumed -= key.keyCode
             // Null: the arrow itself goes on to the editor, through the rules below.
             onSurfaceArrow(key)?.let { consumed ->
@@ -204,7 +234,8 @@ class InputSession(
 
     /** Returns true when the key is consumed and must not reach the editor. */
     fun onKeyUp(key: KeyInput): Boolean {
-        if (key.surface) {
+        if (titan && !key.surface) titanKeyUp(key)?.let { return it }
+        if (key.surface && !titan) {
             if (surfaceDownsConsumed.remove(key.keyCode)) return true
         } else {
             surfaceGate.onHardwareKeyUp(key.keyCode, key.eventTime)
@@ -219,6 +250,77 @@ class InputSession(
         }
         applyActions(result.actions, shift = key.shift)
         return result.consumed
+    }
+
+    /**
+     * The Titan rules for a key-down. Returns whether the key is consumed, or null when the usual
+     * rules decide.
+     */
+    private fun titanKeyDown(key: KeyInput): Boolean? {
+        val code = key.keyCode
+        if (isShiftKey(code) || isAltKey(code)) {
+            if (isShiftKey(code)) hardwareShiftsDown += code
+            if (key.repeatCount == 0) modifierTapPending = code
+            // The right Shift is Ctrl to Android: the app must not see it, or letters become shortcuts.
+            return code == KeyEvent.KEYCODE_SHIFT_RIGHT
+        }
+        modifierTapPending = null
+        if (code == KeyEvent.KEYCODE_SYM) {
+            if (!hasTextInput) return null
+            titanKeysDown += code
+            if (key.repeatCount == 0 && !key.canceled) onSymKey(key.eventTime)
+            return true
+        }
+        val alt = key.alt || oneShotAlt
+        if (key.repeatCount == 0) oneShotAlt = false
+        if (alt && key.altChar != 0 && hasTextInput) {
+            // The symbol printed on the key, typed as it is: no Z layer, no long press.
+            titanKeysDown += code
+            if (key.repeatCount == 0 && !key.canceled) {
+                lastManualSpace = null
+                commitLiteral(String(Character.toChars(key.altChar)))
+                render()
+            }
+            return true
+        }
+        return null
+    }
+
+    private fun titanKeyUp(key: KeyInput): Boolean? {
+        val code = key.keyCode
+        if (isShiftKey(code) || isAltKey(code)) {
+            hardwareShiftsDown -= code
+            if (modifierTapPending == code && !key.canceled) {
+                if (isShiftKey(code)) oneShotShift = !oneShotShift else oneShotAlt = !oneShotAlt
+            }
+            modifierTapPending = null
+            return code == KeyEvent.KEYCODE_SHIFT_RIGHT
+        }
+        if (titanKeysDown.remove(code)) return true
+        return null
+    }
+
+    /** Sym opens the symbol panel; pressed again soon after, the emoji pane; pressed later, it closes either. */
+    private fun onSymKey(timeMs: Long) {
+        when {
+            emojiOpen -> onEmojiToggle()
+            panelOpen && timeMs - symOpenedPanelAt in 0..SYM_DOUBLE_TAP_MS -> onEmojiToggle()
+            else -> {
+                onSymbolPanelToggle()
+                if (panelOpen) symOpenedPanelAt = timeMs
+            }
+        }
+    }
+
+    private fun isShiftKey(code: Int) = code == KeyEvent.KEYCODE_SHIFT_LEFT || code == KeyEvent.KEYCODE_SHIFT_RIGHT
+    private fun isAltKey(code: Int) = code == KeyEvent.KEYCODE_ALT_LEFT || code == KeyEvent.KEYCODE_ALT_RIGHT
+
+    /** A held or tapped hardware Shift makes the next letter a capital (Titan). */
+    private fun takeHardwareShift(): Boolean {
+        if (hardwareShiftHeld) return true
+        if (!oneShotShift) return false
+        oneShotShift = false
+        return true
     }
 
     /**
@@ -355,7 +457,7 @@ class InputSession(
 
     fun onSymbolPanelPage() {
         if (!panelOpen) return
-        panelPage = (panelPage + 1) % SymbolPanelLayout.PAGE_COUNT
+        panelPage = (panelPage + 1) % SymbolPanelLayout.pageCount(preferences.deviceMode)
         pushToolbar()
     }
 
@@ -414,7 +516,7 @@ class InputSession(
     }
 
     private fun pushToolbar() {
-        val next = ToolbarState(shift.state, panelOpen, panelPage, emojiOpen)
+        val next = ToolbarState(shift.state, panelOpen, panelPage, emojiOpen, preferences.deviceMode)
         if (next == toolbar) return
         toolbar = next
         view.updateToolbar(next)
@@ -544,6 +646,7 @@ class InputSession(
     private fun shifted(action: KeyInterpreter.Action): KeyInterpreter.Action = when {
         action !is KeyInterpreter.Action.Letter -> action
         action.previewed -> action.copy(uppercase = action.uppercase || heldShifted).also { heldShifted = false }
+        takeHardwareShift() -> action.copy(uppercase = true)
         shift.consume() -> action.copy(uppercase = true)
         else -> action
     }
@@ -555,7 +658,7 @@ class InputSession(
                 if (action.previewed) quick.heldLetterSettled(action.uppercase) else quick.letter(action.char, action.uppercase)
             is KeyInterpreter.Action.LetterDown -> {
                 quick.letterDown(action.char)
-                heldShifted = shift.consume()
+                heldShifted = takeHardwareShift() || shift.consume()
                 if (heldShifted) quick.heldLetterLong()
             }
             is KeyInterpreter.Action.LetterLong -> quick.heldLetterLong()
@@ -636,5 +739,9 @@ class InputSession(
                 lastManualSpace = ManualSpace(downTime, after)
             }
         }
+    }
+
+    private companion object {
+        const val SYM_DOUBLE_TAP_MS = 400L
     }
 }

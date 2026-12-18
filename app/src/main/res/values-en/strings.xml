@@ -84,6 +84,8 @@
     <string name="input_test_note">Test text is discarded. Use sample characters in the password field.</string>
     <string name="input_test_text_hint">Text input test</string>
     <string name="input_test_password_hint">Password input test</string>
+    <string name="device_title">Device</string>
+    <string name="device_current">Device · %1$s</string>
     <string name="theme_title">Appearance</string>
     <string name="theme_current">Theme · %1$s</string>
     <string name="theme_system">System default</string>

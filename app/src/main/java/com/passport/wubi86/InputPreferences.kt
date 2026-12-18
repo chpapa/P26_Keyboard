@@ -2,6 +2,7 @@ package com.passport.wubi86
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 
 class InputPreferences(context: Context) : SessionPreferences {
     private val preferences = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
@@ -12,6 +13,15 @@ class InputPreferences(context: Context) : SessionPreferences {
             return InputProfile.entries.firstOrNull { it.tag == saved } ?: InputProfile.CHINESE
         }
         set(value) = preferences.edit().putString(KEY_PROFILE, value.tag).apply()
+
+    /** Saved the first time it is read, from the phone's model, so the guess never changes later. */
+    override var deviceMode: DeviceMode
+        get() {
+            val saved = preferences.getString(KEY_DEVICE_MODE, null)
+            DeviceMode.entries.firstOrNull { it.name == saved }?.let { return it }
+            return DeviceMode.suggestFor(Build.MODEL).also { deviceMode = it }
+        }
+        set(mode) = preferences.edit().putString(KEY_DEVICE_MODE, mode.name).apply()
 
     var themeMode: ThemeMode
         get() {
@@ -152,6 +162,7 @@ class InputPreferences(context: Context) : SessionPreferences {
         const val X_MAX = 500
         const val KEY_PROFILE = "input_profile"
         const val KEY_THEME = "theme"
+        const val KEY_DEVICE_MODE = "device_mode"
         private const val KEY_ENGLISH_QUICK_PERIOD = "english_quick_period"
         private const val KEY_ENGLISH_AUTO_CAPITALIZE = "english_auto_capitalize"
         const val KEY_ENGLISH_NEXT_WORD = "english_next_word"

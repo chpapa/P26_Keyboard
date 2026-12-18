@@ -84,6 +84,8 @@
     <string name="input_test_note">테스트 입력은 저장되지 않습니다. 비밀번호 칸에는 예시 문자를 입력하세요.</string>
     <string name="input_test_text_hint">텍스트 입력 테스트</string>
     <string name="input_test_password_hint">비밀번호 입력 테스트</string>
+    <string name="device_title">기기</string>
+    <string name="device_current">기기 · %1$s</string>
     <string name="theme_title">테마</string>
     <string name="theme_current">테마 · %1$s</string>
     <string name="theme_system">시스템 설정</string>

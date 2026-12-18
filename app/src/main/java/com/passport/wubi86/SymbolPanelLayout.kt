@@ -14,6 +14,9 @@ object SymbolPanelLayout {
     const val PAGE_COUNT = 3
     const val LETTER_PAGE = 2
 
+    /** The Titan's keys do not stop typing as the P26's do, so it has no letter page. */
+    fun pageCount(mode: DeviceMode): Int = if (mode == DeviceMode.TITAN) LETTER_PAGE else PAGE_COUNT
+
     /** One cell of the panel. [keyCode] is the hardware key it mirrors; [columns] is its width. */
     data class Cell(val keyCode: Int, val columns: Int = 1) {
         val isSpace: Boolean get() = keyCode == KeyEvent.KEYCODE_SPACE

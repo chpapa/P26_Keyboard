@@ -87,6 +87,10 @@
     <string name="input_test_note">测试内容不会保存。密码框请使用示例字符。</string>
     <string name="input_test_text_hint">普通输入测试</string>
     <string name="input_test_password_hint">密码输入测试</string>
+    <string name="device_title">设备</string>
+    <string name="device_current">设备 · %1$s</string>
+    <string name="device_p26" translatable="false">P26</string>
+    <string name="device_titan" translatable="false">Titan 2 Elite</string>
     <string name="theme_title">主题</string>
     <string name="theme_current">主题 · %1$s</string>
     <string name="theme_system">跟随系统</string>

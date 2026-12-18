@@ -115,6 +115,7 @@ class WubiImeService : InputMethodService() {
                 userStore?.dropPending()
                 session.onQuickEngineChanged()
             }
+            InputPreferences.KEY_DEVICE_MODE -> session.onDeviceModeChanged()
             InputPreferences.KEY_ENGLISH_SUGGESTIONS, InputPreferences.KEY_ENGLISH_NEXT_WORD ->
                 session.onEnglishSettingsChanged()
             else -> Unit
@@ -295,6 +296,8 @@ class WubiImeService : InputMethodService() {
         unicodeChar = event.unicodeChar,
         deviceKeyCode = keyCode,
         surface = KeyMapper.isSurfaceGesture(event),
+        alt = event.isAltPressed,
+        altChar = event.getUnicodeChar(KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON),
     )
 
     /** Loads only what the current profile types with. */

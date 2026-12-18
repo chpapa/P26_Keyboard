@@ -92,6 +92,8 @@
     <string name="input_test_note">測試內容不會儲存。密碼欄請使用示範字元。</string>
     <string name="input_test_text_hint">一般輸入測試</string>
     <string name="input_test_password_hint">密碼輸入測試</string>
+    <string name="device_title">裝置</string>
+    <string name="device_current">裝置 · %1$s</string>
     <string name="theme_title">主題</string>
     <string name="theme_current">主題 · %1$s</string>
     <string name="theme_system">跟隨系統</string>

@@ -235,6 +235,8 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         )
         emojiPane.visibility = if (toolbar.emojiOpen) View.VISIBLE else View.GONE
         panel.visibility = if (toolbar.panelOpen) View.VISIBLE else View.GONE
+        buttonRow.visibility = if (toolbar.deviceMode == DeviceMode.TITAN) View.GONE else View.VISIBLE
+        val pageCount = SymbolPanelLayout.pageCount(toolbar.deviceMode)
         val symbols = SymbolPanelLayout.symbols(toolbar.panelPage)
         val letterPage = toolbar.panelPage == SymbolPanelLayout.LETTER_PAGE
         val capitals = letterPage && toolbar.shift != ShiftLatch.State.OFF
@@ -249,8 +251,9 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         letterPageKeys.forEach { it.visibility = if (letterPage) View.VISIBLE else View.GONE }
         pageKey.icon = BarKeyView.Icon.PAGE_DOTS
         pageKey.activeDot = toolbar.panelPage
+        pageKey.dotCount = pageCount
         pageKey.contentDescription = context.getString(
-            R.string.toolbar_symbols_page, toolbar.panelPage + 1, SymbolPanelLayout.PAGE_COUNT,
+            R.string.toolbar_symbols_page, toolbar.panelPage + 1, pageCount,
         )
     }
 
@@ -329,6 +332,8 @@ internal class BarKeyView(
 
     /** For [Icon.PAGE_DOTS]: which dot is the current page, from 0. */
     var activeDot: Int = 0
+        set(value) { if (field != value) { field = value; invalidate() } }
+    var dotCount: Int = SymbolPanelLayout.PAGE_COUNT
         set(value) { if (field != value) { field = value; invalidate() } }
 
     init {
@@ -446,9 +451,9 @@ internal class BarKeyView(
     private fun drawDots(canvas: Canvas, centerX: Float, centerY: Float) {
         val unit = density
         iconPaint.style = Paint.Style.FILL
-        for (dot in 0 until SymbolPanelLayout.PAGE_COUNT) {
+        for (dot in 0 until dotCount) {
             iconPaint.color = if (dot == activeDot) palette.highlight else palette.dotInactive
-            val offset = (dot - (SymbolPanelLayout.PAGE_COUNT - 1) / 2f) * 12f * unit
+            val offset = (dot - (dotCount - 1) / 2f) * 12f * unit
             canvas.drawCircle(centerX, centerY + offset, 3.5f * unit, iconPaint)
         }
     }

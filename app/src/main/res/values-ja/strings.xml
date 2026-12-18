@@ -84,6 +84,8 @@
     <string name="input_test_note">テストの入力内容は保存されません。パスワード欄にはサンプル文字を使ってください。</string>
     <string name="input_test_text_hint">テキスト入力テスト</string>
     <string name="input_test_password_hint">パスワード入力テスト</string>
+    <string name="device_title">端末</string>
+    <string name="device_current">端末 · %1$s</string>
     <string name="theme_title">テーマ</string>
     <string name="theme_current">テーマ · %1$s</string>
     <string name="theme_system">システムに合わせる</string>

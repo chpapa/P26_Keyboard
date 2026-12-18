@@ -68,6 +68,9 @@ class SettingsActivity : Activity() {
             addView(action(getString(R.string.theme_current, getString(preferences.themeMode.label))) {
                 showThemePicker()
             })
+            addView(action(getString(R.string.device_current, getString(preferences.deviceMode.label))) {
+                showDevicePicker()
+            })
         })
         body.addView(card(R.string.input_test_title) {
             addView(label(getString(R.string.input_test_note), 13, palette.secondary))
@@ -169,6 +172,22 @@ class SettingsActivity : Activity() {
                 dialog.dismiss()
                 if (modes[index] != current) {
                     preferences.themeMode = modes[index]
+                    recreate()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showDevicePicker() {
+        val current = preferences.deviceMode
+        val modes = DeviceMode.entries
+        AlertDialog.Builder(this)
+            .setTitle(R.string.device_title)
+            .setSingleChoiceItems(modes.map { getString(it.label) }.toTypedArray(), current.ordinal) { dialog, index ->
+                dialog.dismiss()
+                if (modes[index] != current) {
+                    preferences.deviceMode = modes[index]
                     recreate()
                 }
             }

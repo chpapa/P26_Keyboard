@@ -209,6 +209,7 @@ class FakeEditor(
 }
 
 class FakePreferences(override var profile: InputProfile = InputProfile.CHINESE) : SessionPreferences {
+    override var deviceMode = DeviceMode.P26
     override var englishSuggestions = true
     override var englishSpaceAfterCandidate = false
     override var englishQuickPeriod = false
