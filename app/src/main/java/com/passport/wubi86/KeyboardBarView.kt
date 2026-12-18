@@ -5,7 +5,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import android.os.Build
 import android.view.KeyEvent
+import android.view.RoundedCorner
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
@@ -236,6 +238,7 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         emojiPane.visibility = if (toolbar.emojiOpen) View.VISIBLE else View.GONE
         panel.visibility = if (toolbar.panelOpen) View.VISIBLE else View.GONE
         buttonRow.visibility = if (toolbar.deviceMode == DeviceMode.TITAN) View.GONE else View.VISIBLE
+        applyCornerInset()
         val pageCount = SymbolPanelLayout.pageCount(toolbar.deviceMode)
         val symbols = SymbolPanelLayout.symbols(toolbar.panelPage)
         val letterPage = toolbar.panelPage == SymbolPanelLayout.LETTER_PAGE
@@ -255,6 +258,36 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
         pageKey.contentDescription = context.getString(
             R.string.toolbar_symbols_page, toolbar.panelPage + 1, pageCount,
         )
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        applyCornerInset()
+    }
+
+    /**
+     * The Titan's screen has rounded bottom corners that cut into the lowest row of the bar, so
+     * that row is inset from both sides by half the corner radius. The P26 is left as it is.
+     */
+    private fun applyCornerInset() {
+        val insets = if (toolbar.deviceMode == DeviceMode.TITAN && Build.VERSION.SDK_INT >= 31) rootWindowInsets else null
+        val left = insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius?.div(2) ?: 0
+        val right = insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius?.div(2) ?: 0
+        val lowest = when {
+            toolbar.emojiOpen -> emojiPane
+            toolbar.panelOpen -> panel
+            else -> strip
+        }
+        listOf(strip, panel, emojiPane).forEach { view ->
+            val params = view.layoutParams as? LayoutParams ?: return@forEach
+            val start = if (view === lowest) left else 0
+            val end = if (view === lowest) right else 0
+            if (params.leftMargin != start || params.rightMargin != end) {
+                params.leftMargin = start
+                params.rightMargin = end
+                view.layoutParams = params
+            }
+        }
     }
 
     private fun applyPalette() {
