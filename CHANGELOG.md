@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- In 速成, Space now picks the first candidate, so a run like `hiof` becomes Chinese with Space. When the first candidate is just the letters as typed (most English words), Space commits them with a space as before, and a pick ending in English is followed by a space. Enter still commits the letters as typed.
+- In 速成, Space now picks the first candidate once four letters or more are composing, so a run like `hiof` becomes Chinese with Space. Shorter runs, and letters whose first candidate is just the letters as typed (most English words), are committed with a space as before; a pick ending in English is followed by a space. Enter still commits the letters as typed.
+- In 速成, an English word comes before a close Chinese reading of the same letters when it is in the English list and has three letters or more (`hire` before 我嚟), or when you have typed it as English before (`ok` before 做). Picking the Chinese reading once puts it first again for those letters.
 - With sentence auto-capitalise on, the capital shows in 速成 as soon as the first letter is typed, instead of appearing only when the letters are committed. Candidates are still read from the letters as typed.
 - Add a Titan 2 Elite mode, chosen under Settings → Device and guessed from the phone model. The bar is only the candidate row, with no button row. Sym opens the symbol panel (two pages), Fn opens the emoji pane, and pressing the same key again closes it. Hardware Shift, held or tapped once, makes the next letter a capital in every profile, and the right Shift works like the left. Alt + a key, held or tapped once, types the symbol printed on the key.
 - Remove the paging arrows from the candidate row in both modes, so more candidates fit. Z + P turns to the next page and the new Z + Backspace to the previous one, both wrapping, in 速成, Wubi, Japanese and Korean.

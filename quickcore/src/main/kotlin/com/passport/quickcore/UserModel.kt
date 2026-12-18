@@ -284,6 +284,9 @@ class UserModel(
         return out ?: emptyList()
     }
 
+    private fun usedEnglish(code: String): Boolean =
+        byCode[CodeKey(SCOPE_EN, code.lowercase())]?.any { key -> entries[key]?.let { effective(it, ENTRY_HALF_LIFE_DAYS) >= 1.0 - EPSILON } == true } == true
+
     private fun langOf(text: String): Segment.Lang =
         if (text.all { it.code < 0x80 }) Segment.Lang.EN else Segment.Lang.ZH
 
@@ -298,6 +301,8 @@ class UserModel(
         override fun pickedFor(raw: String, variant: QuickVariant): String? = pinnedFor(raw, scope)
 
         override fun wordsFor(code: String): List<QuickLearning.Word> = wordsFor(code, scope)
+
+        override fun usedEnglish(code: String): Boolean = this@UserModel.usedEnglish(code)
 
         override fun onPicked(raw: String, picked: Candidate, prev: String?, variant: QuickVariant, best: Candidate?) =
             picked(raw, picked, prev, scope, best)

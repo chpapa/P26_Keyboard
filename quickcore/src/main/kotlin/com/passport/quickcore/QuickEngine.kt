@@ -7,8 +7,10 @@ package com.passport.quickcore
  * one is dropped:
  *
  * 1. the best reading of the whole run;
- * 2. up to two more readings of the whole run (a reading that only repeats the typed letters
- *    is ranked a little lower than its cost says, because Enter commits those letters anyway);
+ * 2. up to four more readings of the whole run. A reading that is one known English word (a
+ *    shipped word of three letters or more, or one the user committed as English before) comes
+ *    first if it is close to the best; any other reading that only repeats the typed letters is
+ *    ranked a little lower than its cost says, because Enter commits those letters anyway;
  * 3. readings of a prefix, longest first: the best reading up to each word boundary of the best
  *    reading, and the dictionary words that start at the first letter;
  * 4. the longest English word that starts at the first letter;
@@ -110,8 +112,19 @@ class QuickEngine @JvmOverloads constructor(
      */
     private fun wholeRunReadings(raw: String, n: Int): List<QuickDecoder.Reading> {
         val max = tuning.wholeRunReadings
-        if (n != raw.length || tuning.rawEcho <= 0) return decoder.nBest(n, max)
+        if (n != raw.length) return decoder.nBest(n, max)
         val list = decoder.nBest(n, max + 1)
+        val used = learning.usedEnglish(raw)
+        val known = list.indexOfFirst { isKnownEnglish(raw, it, used) }
+        if (known >= 0) {
+            val lead = if (used) tuning.usedEnglishLead else tuning.knownEnglishLead
+            if (known == 0 || list[known].cost > list[0].cost + lead) return list.take(max)
+            val out = ArrayList<QuickDecoder.Reading>(list.size)
+            out.add(list[known])
+            for ((i, r) in list.withIndex()) if (i != known) out.add(r)
+            return out.take(max)
+        }
+        if (tuning.rawEcho <= 0) return list.take(max)
         val echo = list.indexOfFirst { it.text == raw }
         if (echo < 0) return list.take(max)
         val charged = list[echo].cost + tuning.rawEcho
@@ -121,6 +134,15 @@ class QuickEngine @JvmOverloads constructor(
         while (at < out.size && out[at].cost <= charged) at++
         out.add(at, list[echo])
         return out.take(max)
+    }
+
+    /** [reading] is one English word for all of [raw] that the shipped list has, or the user has used. */
+    private fun isKnownEnglish(raw: String, reading: QuickDecoder.Reading, used: Boolean): Boolean {
+        val only = reading.segments.singleOrNull() ?: return false
+        if (only.lang != Segment.Lang.EN || only.start != 0 || only.end != raw.length) return false
+        if (used) return true
+        return raw.length >= tuning.knownEnglishLetters && raw.length <= QuickDecoder.MAX_ENGLISH_LETTERS &&
+            model.englishIndex(raw, 0, raw.length) >= 0
     }
 
     private inline fun addWords(raw: String, len: Int, max: Int, add: (String) -> Unit) {

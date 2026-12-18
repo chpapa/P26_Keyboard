@@ -1,12 +1,12 @@
 # Hong Kong 速成 (Quick) + English profile — behaviour spec
 
-Spec version: **1.4.0** (app version 2.1). 1.4.0: Space picks the first candidate; auto-capitalise shows while composing. 1.3.0: the on-screen button row, Shift and the symbol panel (section 8). 1.2.0: letters show on key-down and turn capital while held.
+Spec version: **1.4.0** (app version 2.1). 1.4.0: Space picks the first candidate from four letters; known English words rank first; auto-capitalise shows while composing. 1.3.0: the on-screen button row, Shift and the symbol panel (section 8). 1.2.0: letters show on key-down and turn capital while held.
 This spec covers the 繁體中文（香港）profile only. Wubi, English, Japanese and Korean keep the rules in `PassportWubi86_Codex_Handoff.md`. The design record is `docs/research/05-implementation-plan.md`.
 
 ## 1. Model
 
 - Letters compose **inline in the text field** as typed, with their case. The candidate row shows candidates only, numbered 1–9 per page. It appears when letters start composing or there is a candidate or a hint to show, and then stays until another text box gets the input.
-- **Chinese is committed by picking a candidate**, by touch, with Z + Q…O, or with Space for the first one. Enter never converts.
+- **Chinese is committed by picking a candidate**, by touch, with Z + Q…O, or with Space for the first one once four letters or more are composing. Enter never converts.
 - Candidates mix readings of the whole run with readings of its first part. Picking one that covers only the first part commits it and keeps the remaining letters composing.
 - The hardware keys are A–Z, Space, Enter and Backspace. Everything else is touch: the button row and the symbol panel of section 8.
 
@@ -18,7 +18,7 @@ This spec covers the 繁體中文（香港）profile only. Wubi, English, Japane
 |---|---|---|
 | Letter, short press | starts composing | appended |
 | Letter, long press | starts composing; the letter turns capital in place once held for the long-press time | as for `raw` empty; the capital can only be read as English |
-| Space | a space | picks the first candidate; letters it does not cover stay composing. If it ends in a Latin letter and covers all of `raw`, a space follows. With no candidate, or when the first is `raw` exactly as typed, commits `raw`, then a space |
+| Space | a space | with 4 letters or more, picks the first candidate; letters it does not cover stay composing. If it ends in a Latin letter and covers all of `raw`, a space follows. With fewer than 4 letters, no candidate, or a first candidate that is `raw` exactly as typed, commits `raw`, then a space |
 | Enter | the editor's Enter or action | commits `raw` as typed; no editor action |
 | Backspace | undoes the last pick if it was the very last action, else deletes in the field | undoes the last pick if it was the very last action, else drops the last letter |
 | Touch a candidate | — | commits it; letters it does not cover stay composing |
@@ -72,7 +72,7 @@ Arrow keys from any other device, and the X layer's own arrows, are not affected
 ## 4. Candidates
 
 Order, with duplicates removed:
-1. Readings of the whole run from the decoder.
+1. Readings of the whole run from the decoder. A reading that is one known English word comes first when it is close to the best: a shipped word of three letters or more at no more than the best cost, or any word the user committed as English before (by Space, Enter or a pick) within 4 nats of the best. Two-letter shipped words are not favoured: they are mostly the codes of common characters (`he` 後, `do` 來). A reading that only repeats the letters as typed and is not a known word ranks a little lower than its cost says, as Enter commits it anyway.
 2. Readings of shorter first parts, longest first, and dictionary words that start the run.
 3. An English word at the start of the run.
 4. Every character of the first two-letter code, then of the first one-letter code. This paged tail makes every character reachable.

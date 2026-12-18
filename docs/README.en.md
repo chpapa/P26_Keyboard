@@ -16,7 +16,7 @@ It also supports the **Unihertz Titan 2 Elite**: choose it under Settings → De
 | English | English | Tap an offline completion or spelling suggestion to replace the current word. |
 | 日本語 | Japanese and English | Type romaji `nihon` → `日本`. Space picks a conversion, and Enter inserts kana. |
 | 한국어 | Korean and English | Type `dkssud` → `안녕` with the 2-set layout. Space commits with a space, and Enter commits the word. |
-| 繁體中文（香港） | Quick (速成) and English | Type `ofvdrfhello` in one go, then tap a candidate or press `Z + Q…O` to pick `你好嗎hello`. Space picks the first candidate, and Enter commits the letters as English. See the [behaviour spec](quick-spec.md). |
+| 繁體中文（香港） | Quick (速成) and English | Type `ofvdrfhello` in one go, then tap a candidate or press `Z + Q…O` to pick `你好嗎hello`. From four letters, Space picks the first candidate; shorter runs and Enter commit the letters as English. See the [behaviour spec](quick-spec.md). |
 
 Use the globe button in Settings to change the interface and input profile. In the Chinese, Japanese, and Korean profiles, `Z + Space` switches between the primary mode and English.
 

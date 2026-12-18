@@ -105,15 +105,18 @@ internal class QuickBehavior(
     }
 
     /**
-     * Space picks the first candidate. When that is just the letters as typed, or there is none,
-     * they are committed as by Enter. A pick of the whole run that ends in English gets a space.
+     * Space picks the first candidate once [SPACE_PICKS_FROM] letters are composing; shorter runs
+     * are mostly one Chinese character or a short English word, and are committed as typed. So
+     * are letters whose first candidate is just the letters, or that have none. A pick of the
+     * whole run that ends in English gets a space.
      */
     fun space() {
         undo = null
         val first = candidates.firstOrNull()
         when {
             raw.isEmpty() -> commitDirect(" ")
-            first == null || first.consumed == raw.length && first.text == raw -> commitRaw(suffix = " ")
+            raw.length < SPACE_PICKS_FROM || first == null || first.consumed == raw.length && first.text == raw ->
+                commitRaw(suffix = " ")
             else -> {
                 pick(0)
                 val committed = undo?.committed
@@ -390,6 +393,8 @@ internal class QuickBehavior(
 
     companion object {
         private const val CONTEXT_LENGTH = 16
+        /** Fewest composing letters for which Space picks the first candidate. */
+        private const val SPACE_PICKS_FROM = 4
         private const val REMEMBERED = 24
         private val PICK_KEYS = listOf(
             KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_T,

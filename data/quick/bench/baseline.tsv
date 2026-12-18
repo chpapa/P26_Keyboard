@@ -109,11 +109,11 @@ cj3	core	{聽日}		1
 cj3	core	{日本}		1
 cj3	core	{人生}		1
 cj3	core	{一早}		1
-cj3	core	{我嚟}		1
-cj3	core	{分開}		1
+cj3	core	{我嚟}		2
+cj3	core	{分開}		2
 cj3	core	hello		1
-cj3	core	hire		6
-cj3	core	chat		2
+cj3	core	hire		1
+cj3	core	chat		1
 cj3	core	on	turn 	6
 cj3	core	meeting		1
 cj3	core	ok		2
@@ -663,11 +663,11 @@ cj5	core	{聽日}		1
 cj5	core	{日本}		1
 cj5	core	{人生}		1
 cj5	core	{一早}		1
-cj5	core	{我嚟}		1
-cj5	core	{分開}		1
+cj5	core	{我嚟}		2
+cj5	core	{分開}		2
 cj5	core	hello		1
-cj5	core	hire		6
-cj5	core	chat		2
+cj5	core	hire		1
+cj5	core	chat		1
 cj5	core	on	turn 	6
 cj5	core	meeting		1
 cj5	core	ok		2

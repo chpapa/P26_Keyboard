@@ -254,19 +254,37 @@ class QuickDecoderTest {
 
     @Test
     fun aReadingThatOnlyRepeatsTheLettersRanksBelowACloseChineseReading() {
-        // hire costs 67, 我+嚟 84: within the raw-echo charge of 32.
-        val list = engine().candidates("hire", null)
+        // hire costs 67, 我+嚟 84: within the raw-echo charge of 32, when hire is not favoured as a known word.
+        val unknown = QuickEngine(model, QuickVariant.CJ3, QuickLearning.None, QuickDecoder.Tuning.of(model).copy(knownEnglishLetters = 5))
+        val list = unknown.candidates("hire", null)
         assertWellFormed("hire", list)
         assertEquals("我嚟", list[0].text)
         assertTrue(list.labels().indexOf("hire/4") in 1..2)
         // Without the charge the cheaper English reading leads.
-        val plain = QuickEngine(model, QuickVariant.CJ3, QuickLearning.None, QuickDecoder.Tuning.of(model).copy(rawEcho = 0))
+        val plain = QuickEngine(model, QuickVariant.CJ3, QuickLearning.None, QuickDecoder.Tuning.of(model).copy(rawEcho = 0, knownEnglishLetters = 5))
         assertEquals("hire", plain.candidates("hire", null)[0].text)
         // A capital rules the Chinese reading out; a mixed reading is not an echo.
         assertEquals("Hire", engine().candidates("Hire", null)[0].text)
         assertEquals("你好hello", engine().candidates("ofvdhello", null)[0].text)
         // "hello" has no Chinese reading near it.
         assertEquals("hello", engine().candidates("hello", null)[0].text)
+    }
+
+    @Test
+    fun aShippedEnglishWordOfThreeLettersOrMoreIsNotChargedAsAnEcho() {
+        val list = engine().candidates("hire", null)
+        assertWellFormed("hire", list)
+        assertEquals("hire", list[0].text)
+        assertEquals("我嚟", list[1].text)
+    }
+
+    @Test
+    fun anEnglishWordTheUserUsedBeforeLeadsAShortChineseReading() {
+        assertTrue(engine().candidates("hi", null)[0].text != "hi")
+        val used = object : QuickLearning {
+            override fun usedEnglish(code: String) = code == "hi"
+        }
+        assertEquals("hi", engine(learning = used).candidates("hi", null)[0].text)
     }
 
     @Test

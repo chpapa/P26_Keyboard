@@ -97,6 +97,16 @@ class QuickSessionTest {
     }
 
     @Test
+    fun spaceCommitsFewerThanFourLettersAsTyped() {
+        val h = quick()
+        h.type("of")
+        h.space()
+        h.type("ofv")
+        h.space()
+        assertEquals("of ofv |", h.editor.display)
+    }
+
+    @Test
     fun spaceAfterAPrefixPickKeepsTheRestComposingAndCanBeUndone() {
         val h = quick()
         h.type("ofzz")
@@ -859,10 +869,10 @@ class QuickSessionTest {
         h.down(KeyEvent.KEYCODE_V)
         h.advance(30)
         h.space()
-        assertEquals("你{v}|", h.editor.display)
+        assertEquals("ofv |", h.editor.display)
         h.advance(1_000)
         h.up(KeyEvent.KEYCODE_V)
-        assertEquals("你{v}|", h.editor.display)
+        assertEquals("ofv |", h.editor.display)
     }
 
     @Test

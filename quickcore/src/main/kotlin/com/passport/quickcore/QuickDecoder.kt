@@ -63,6 +63,17 @@ class QuickDecoder @JvmOverloads constructor(
          * a Chinese reading of similar cost (`hire` against 我嚟).
          */
         val rawEcho: Int = 32,
+        /**
+         * A whole-run reading that is one shipped English word of at least [knownEnglishLetters]
+         * letters is listed first when it costs at most this much more than the best reading, and is
+         * never charged [rawEcho] (`hire` against 我嚟). More than 0 lets rare words (`spa`, `ohm`)
+         * push out common Chinese words.
+         */
+        val knownEnglishLead: Int = 0,
+        /** As [knownEnglishLead], for any English word the user committed as English before (`ok` against 做). */
+        val usedEnglishLead: Int = 32,
+        /** Shipped English words shorter than this are not favoured: two letters are mostly Chinese codes. */
+        val knownEnglishLetters: Int = 3,
         /** Whole-run readings listed first: the best one and the alternatives. */
         val wholeRunReadings: Int = 5,
         /** Dictionary words listed for the whole run, after the readings. */

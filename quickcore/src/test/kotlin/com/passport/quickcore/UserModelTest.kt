@@ -59,6 +59,18 @@ class UserModelTest {
     }
 
     @Test
+    fun anEnglishWordCommittedBeforeLeadsAChineseReadingOfTheSameLetters() {
+        assertEquals("我", first("hi"))
+        cj3.onRawCommitted("hi")
+        assertEquals("hi", first("hi"))
+        // Shared by both versions: English does not depend on the codes.
+        assertEquals("hi", first("hi", engine = cj5))
+        // A later pick of the Chinese reading is shown first again.
+        pick("hi", "我")
+        assertEquals("我", first("hi"))
+    }
+
+    @Test
     fun learningIsKeptPerCangjieVersion() {
         pick("of", "煲")
         assertEquals("煲", first("of"))

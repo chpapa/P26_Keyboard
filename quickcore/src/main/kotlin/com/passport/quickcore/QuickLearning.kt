@@ -35,6 +35,12 @@ interface QuickLearning {
      */
     fun wordsFor(code: String): List<Word> = emptyList()
 
+    /**
+     * True when the user has committed English for exactly the letters [code] (any case) before:
+     * typed as plain letters, or picked as an English candidate.
+     */
+    fun usedEnglish(code: String): Boolean = false
+
     /** A learned reading; [cost] is its cost before [arcBonus], in stored cost units. */
     class Word(val text: String, val lang: Segment.Lang, val cost: Int)
 
