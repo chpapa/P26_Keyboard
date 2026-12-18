@@ -8,20 +8,19 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The candidate row of [KeyboardBarView]: paging arrows, the Wubi buffer, candidates and hints.
+ * The candidate row of [KeyboardBarView]: the Wubi buffer, candidates and hints. Pages are turned
+ * from the keyboard (Z+P and Z+Backspace), not on screen.
  * It is gone until something is composing or there is a candidate or a hint to show. Once shown it
  * stays, so that it does not flicker between words, until [resetForNewField] for another text box.
  */
 class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private var palette = if (darkMode) BarPalette.DARK else BarPalette.LIGHT
-    private val previousButton = navButton("‹")
     private val content = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -30,7 +29,6 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         isHorizontalScrollBarEnabled = false
         addView(content, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
     }
-    private val nextButton = navButton("›")
     private val pager = CandidatePager()
     private val candidateWidthProbe = candidateTextView()
     private val bufferView = TextView(context).apply {
@@ -61,16 +59,17 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         renderPage()
     }
 
+    fun showPreviousPage() {
+        pager.previousOrLast()
+        renderPage()
+    }
+
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(48)
         applyPalette()
-        addView(previousButton, LayoutParams(dp(ARROW_WIDTH_DP), LayoutParams.MATCH_PARENT))
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        addView(nextButton, LayoutParams(dp(ARROW_WIDTH_DP), LayoutParams.MATCH_PARENT))
-        previousButton.setOnClickListener { if (pager.previous()) renderPage() }
-        nextButton.setOnClickListener { if (pager.next()) renderPage() }
         scroll.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) post { paginateAndRender() }
         }
@@ -90,8 +89,6 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
 
     private fun applyPalette() {
         setBackgroundColor(palette.surface)
-        previousButton.setTextColor(palette.text)
-        nextButton.setTextColor(palette.text)
         bufferView.setTextColor(palette.accent)
     }
 
@@ -135,8 +132,8 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
     }
 
     private fun paginateAndRender() {
-        // While the row is gone it has no width of its own yet: the bar's width, less the arrows, stands in.
-        val scrollWidth = if (scroll.width > 0) scroll.width else availableWidth() - 2 * dp(ARROW_WIDTH_DP)
+        // While the row is gone it has no width of its own yet: the bar's width stands in.
+        val scrollWidth = if (scroll.width > 0) scroll.width else availableWidth()
         val viewportWidth = scrollWidth - scroll.paddingLeft - scroll.paddingRight
         if (viewportWidth <= 0) {
             updateVisibility()
@@ -183,10 +180,6 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
                 })
             }
         }
-        previousButton.isEnabled = hintText == null && pager.canPrevious
-        nextButton.isEnabled = hintText == null && pager.canNext
-        previousButton.alpha = if (previousButton.isEnabled) 1f else 0.22f
-        nextButton.alpha = if (nextButton.isEnabled) 1f else 0.22f
         scroll.scrollTo(0, 0)
     }
 
@@ -215,20 +208,5 @@ class CandidateStripView(context: Context, darkMode: Boolean) : LinearLayout(con
         }
     }
 
-    private fun navButton(label: String) = Button(context).apply {
-        text = label
-        textSize = 22f
-        minWidth = 0
-        minimumWidth = 0
-        minHeight = 0
-        minimumHeight = 0
-        setPadding(0, 0, 0, 0)
-        background = null
-    }
-
     private fun dp(value: Int): Int = (value * density + 0.5f).toInt()
-
-    private companion object {
-        const val ARROW_WIDTH_DP = 40
-    }
 }

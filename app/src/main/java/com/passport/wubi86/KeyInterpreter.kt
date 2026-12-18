@@ -32,6 +32,8 @@ class KeyInterpreter(private val zCharacters: () -> Map<Int, String> = { FnMap.c
         data object Space : Action
         data object Enter : Action
         data object Backspace : Action
+        /** Z+Backspace: the previous page of candidates when they show, otherwise exactly [Backspace]. */
+        data object FnBackspace : Action
         data object ToggleMode : Action
         data object LiteralNewline : Action
         data class FnHint(val text: String?) : Action
@@ -71,7 +73,8 @@ class KeyInterpreter(private val zCharacters: () -> Map<Int, String> = { FnMap.c
     private var pendingLetter: PendingLetter? = null
     private var letterPressId = 0L
     private val ownedKeys = mutableSetOf<Int>()
-    private val repeatingBackspaces = mutableSetOf<Int>()
+    /** Backspace keys held down, with the action each repeats ([Action.Backspace] or [Action.FnBackspace]). */
+    private val repeatingBackspaces = mutableMapOf<Int, Action>()
     private val repeatingDirections = mutableMapOf<Int, XFnAction>()
 
     /**
@@ -88,8 +91,8 @@ class KeyInterpreter(private val zCharacters: () -> Map<Int, String> = { FnMap.c
     ): Result {
         if (repeatCount > 0) {
             repeatingDirections[keyCode]?.let { return Result(true, listOf(Action.XCommand(it))) }
-            return if (keyCode in repeatingBackspaces) Result(true, listOf(Action.Backspace))
-            else Result(keyCode in ownedKeys)
+            repeatingBackspaces[keyCode]?.let { return Result(true, listOf(it)) }
+            return Result(keyCode in ownedKeys)
         }
 
         val actions = mutableListOf<Action>()
@@ -100,12 +103,12 @@ class KeyInterpreter(private val zCharacters: () -> Map<Int, String> = { FnMap.c
             val action = when (keyCode) {
                 KeyEvent.KEYCODE_SPACE -> Action.ToggleMode
                 KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> Action.LiteralNewline
-                KeyEvent.KEYCODE_DEL -> Action.Backspace
+                KeyEvent.KEYCODE_DEL -> Action.FnBackspace
                 else -> activeZCharacters[keyCode]?.let { Action.FnCharacter(it, keyCode) }
             }
             if (action != null) {
                 ownedKeys += keyCode
-                if (action == Action.Backspace) repeatingBackspaces += keyCode
+                if (action == Action.FnBackspace) repeatingBackspaces[keyCode] = action
                 actions += action
                 return Result(true, actions)
             }
@@ -178,7 +181,7 @@ class KeyInterpreter(private val zCharacters: () -> Map<Int, String> = { FnMap.c
         }
         if (action != null) {
             ownedKeys += keyCode
-            if (action == Action.Backspace) repeatingBackspaces += keyCode
+            if (action == Action.Backspace) repeatingBackspaces[keyCode] = action
             actions += action
             return Result(true, actions)
         }

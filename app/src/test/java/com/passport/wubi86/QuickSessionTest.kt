@@ -152,6 +152,31 @@ class QuickSessionTest {
     }
 
     @Test
+    fun zBackspaceTurnsBackAPageAndWrapsToTheLast() {
+        val h = quick { strip.pageSize = 2 }
+        h.type("ofvdrf")
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals(4, h.strip.pageStart)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals(2, h.strip.pageStart)
+        assertEquals("{ofvdrf}|", h.editor.display)
+        h.withZ(KeyEvent.KEYCODE_W)
+        assertEquals("煲{vdrf}|", h.editor.display)
+    }
+
+    @Test
+    fun zBackspaceIsBackspaceWhenNoCandidatesShow() {
+        val h = quick(FakeEditor().apply { setText("ab") })
+        h.type("qq")
+        assertEquals(emptyList<String>(), h.strip.texts)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals("ab{q}|", h.editor.display)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals("a|", h.editor.display)
+    }
+
+    @Test
     fun zPickUsesTheKeyPositionEvenWhenThatKeyHasACustomOutput() {
         val h = quick { preferences.zOutputs = FnMap.characters + (KeyEvent.KEYCODE_Q to "①") }
         h.type("of")
@@ -232,7 +257,7 @@ class QuickSessionTest {
         h.type("ofvdrf")
         h.pick(2)
         assertEquals("今日你{vdrf}|", h.editor.display)
-        h.withZ(KeyEvent.KEYCODE_DEL)
+        h.backspace()
         assertEquals("今日{ofvdrf}|", h.editor.display)
         assertEquals("今日", engine.lastLeftContext)
     }

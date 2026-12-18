@@ -144,6 +144,11 @@ internal class QuickBehavior(
         }
     }
 
+    /** Z+Backspace: the previous page while candidates show, otherwise exactly [backspace]. */
+    fun fnBackspace() {
+        if (raw.isNotEmpty() && candidates.isNotEmpty()) view.showPreviousPage() else backspace()
+    }
+
     /** Drops the letters composing, as if they were never typed. */
     fun discard() {
         if (raw.isEmpty()) return

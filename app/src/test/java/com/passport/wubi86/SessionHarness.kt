@@ -263,6 +263,15 @@ class FakeStrip : SessionView {
         pageStart = if (pageStart + pageSize < state.candidates.size) pageStart + pageSize else 0
     }
 
+    override fun showPreviousPage() {
+        val size = state.candidates.size
+        pageStart = when {
+            pageStart > 0 -> (pageStart - pageSize).coerceAtLeast(0)
+            size == 0 -> 0
+            else -> (size - 1) / pageSize * pageSize
+        }
+    }
+
     val texts: List<String> get() = state.candidates.map { it.text }
 
     override val currentPageFirst: String? get() = state.candidates.getOrNull(pageStart)?.text

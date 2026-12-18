@@ -80,6 +80,7 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
     val currentPageFirst: String? get() = strip.currentPageFirst
     fun indexOnPage(position: Int): Int? = strip.indexOnPage(position)
     fun showNextPage() = strip.showNextPage()
+    fun showPreviousPage() = strip.showPreviousPage()
     fun setCandidateListener(listener: (Int) -> Unit) = strip.setCandidateListener(listener)
     fun showFnHint(text: String?) = strip.showFnHint(text)
     fun setXHintText(text: String) = strip.setXHintText(text)
