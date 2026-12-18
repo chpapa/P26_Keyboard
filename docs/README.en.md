@@ -4,7 +4,7 @@
 
 An offline Android input method for the **Zinwa P26 physical keyboard**. A single row of buttons sits at the bottom, with a candidate row above it only while you type, which leaves the rest of the display for the app you are typing in.
 
-It also supports the **Unihertz Titan 2 Elite**: choose it under Settings → Device (guessed from the phone model the first time). In Titan mode there is no button row, only the candidate row; Sym opens the symbol panel, Sym twice quickly opens emoji, and Alt + a key types the symbol printed on it. In both modes `Z + P` / `Z + Backspace` turn the candidate pages.
+It also supports the **Unihertz Titan 2 Elite**: choose it under Settings → Device (guessed from the phone model the first time). In Titan mode there is no button row, only the candidate row; Sym opens the symbol panel, Fn opens emoji, and Alt + a key types the symbol printed on it. In both modes `Z + P` / `Z + Backspace` turn the candidate pages.
 
 [Download APK](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [Changelog](../CHANGELOG.md)
 

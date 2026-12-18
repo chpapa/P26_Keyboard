@@ -49,7 +49,7 @@ class InputSession(
     /** Letter keys that went down while the symbol panel was open: their key-up is consumed too. */
     private val panelKeysDown = HashSet<Int>()
 
-    // ---- the Titan's own keys: Sym, Shift and Alt ----
+    // ---- the Titan's own keys: Sym, Fn, Shift and Alt ----
     private val titan: Boolean get() = preferences.deviceMode == DeviceMode.TITAN
 
     /** Keys whose key-down the Titan rules consumed: their key-up is consumed too. */
@@ -63,9 +63,6 @@ class InputSession(
     /** A tapped Shift or Alt applies to the next key only. */
     private var oneShotShift = false
     private var oneShotAlt = false
-
-    /** When Sym last opened the symbol panel: a second Sym soon after switches to the emoji pane. */
-    private var symOpenedPanelAt = Long.MIN_VALUE / 2
 
     var toolbar: ToolbarState = ToolbarState()
         private set
@@ -265,10 +262,12 @@ class InputSession(
             return code == KeyEvent.KEYCODE_SHIFT_RIGHT
         }
         modifierTapPending = null
-        if (code == KeyEvent.KEYCODE_SYM) {
+        if (code == KeyEvent.KEYCODE_SYM || code == KeyEvent.KEYCODE_PICTSYMBOLS) {
             if (!hasTextInput) return null
             titanKeysDown += code
-            if (key.repeatCount == 0 && !key.canceled) onSymKey(key.eventTime)
+            if (key.repeatCount == 0 && !key.canceled) {
+                if (code == KeyEvent.KEYCODE_SYM) onSymbolPanelToggle() else onEmojiToggle()
+            }
             return true
         }
         val alt = key.alt || oneShotAlt
@@ -300,17 +299,7 @@ class InputSession(
         return null
     }
 
-    /** Sym opens the symbol panel; pressed again soon after, the emoji pane; pressed later, it closes either. */
-    private fun onSymKey(timeMs: Long) {
-        when {
-            emojiOpen -> onEmojiToggle()
-            panelOpen && timeMs - symOpenedPanelAt in 0..SYM_DOUBLE_TAP_MS -> onEmojiToggle()
-            else -> {
-                onSymbolPanelToggle()
-                if (panelOpen) symOpenedPanelAt = timeMs
-            }
-        }
-    }
+
 
     private fun isShiftKey(code: Int) = code == KeyEvent.KEYCODE_SHIFT_LEFT || code == KeyEvent.KEYCODE_SHIFT_RIGHT
     private fun isAltKey(code: Int) = code == KeyEvent.KEYCODE_ALT_LEFT || code == KeyEvent.KEYCODE_ALT_RIGHT
@@ -741,7 +730,4 @@ class InputSession(
         }
     }
 
-    private companion object {
-        const val SYM_DOUBLE_TAP_MS = 400L
-    }
 }

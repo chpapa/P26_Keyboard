@@ -94,5 +94,5 @@ adb logcat -v time -s PassportKey:D
 | Fn | 251 | `403`（厂商键码） | IME 能收到，系统不占用 |
 
 - 单独轻按 Shift 或 Alt 再松开，下一个字母的 meta 为 0：系统不做粘滞，需要 IME 自己做一次性锁存。
-- Shift+Sym：系统吞掉 Sym 的按下事件，只送来 Sym 抬起，并把 Shift 抬起标为取消（flags `0x2c`）。所以 Shift+Sym 不能用作快捷键；emoji 改为双击 Sym。
+- Shift+Sym：系统吞掉 Sym 的按下事件，只送来 Sym 抬起，并把 Shift 抬起标为取消（flags `0x2c`）。所以 Shift+Sym 不能用作快捷键；emoji 改用 Fn。
 - Back（158）、Home（102）、App Switch（580）是触控键，IME 不处理。

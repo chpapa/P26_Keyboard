@@ -79,7 +79,7 @@
     <string name="guide_en">短押しで小文字、長押しで大文字。候補をタップして補完や修正を行います。</string>
     <string name="guide_ja">nihon などのローマ字を入力します。Space で先頭候補、Enter でかなを確定します。Z + Space で英語に切り替えます。</string>
     <string name="guide_ko">2ボル式で入力します。dkssud は 안녕 になります。Space は空白付きで確定し、Enter は単語を確定します。Shift または長押しで濃音を入力できます。</string>
-    <string name="guide_shortcuts">Z を押しながら数字や記号を入力し、Z + Enter で改行します。未確定文字がなければ、X を押してから A/C/V で全選択・コピー・貼り付け、J/L/K/I でカーソルを移動できます。 Z + P と Z + Backspace で候補のページを送り・戻します。Titan 2 Elite では Sym で記号、Sym を素早く 2 回で絵文字、Alt + キーでキーに印字された記号を入力します。</string>
+    <string name="guide_shortcuts">Z を押しながら数字や記号を入力し、Z + Enter で改行します。未確定文字がなければ、X を押してから A/C/V で全選択・コピー・貼り付け、J/L/K/I でカーソルを移動できます。 Z + P と Z + Backspace で候補のページを送り・戻します。Titan 2 Elite では Sym で記号、Fn で絵文字、Alt + キーでキーに印字された記号を入力します。</string>
     <string name="input_test_title">入力テスト</string>
     <string name="input_test_note">テストの入力内容は保存されません。パスワード欄にはサンプル文字を使ってください。</string>
     <string name="input_test_text_hint">テキスト入力テスト</string>

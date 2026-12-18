@@ -30,6 +30,7 @@ class TitanSessionTest {
     }
 
     private val sym = KeyEvent.KEYCODE_SYM
+    private val fn = KeyEvent.KEYCODE_PICTSYMBOLS
     private val shiftLeft = KeyEvent.KEYCODE_SHIFT_LEFT
     private val shiftRight = KeyEvent.KEYCODE_SHIFT_RIGHT
     private val alt = KeyEvent.KEYCODE_ALT_LEFT
@@ -58,23 +59,27 @@ class TitanSessionTest {
         val h = quick()
         assertTrue(h.press(sym))
         assertTrue(h.strip.toolbar.panelOpen)
-        h.advance(1_000)
         assertTrue(h.press(sym))
         assertFalse(h.strip.toolbar.panelOpen)
         assertFalse(h.strip.toolbar.emojiOpen)
     }
 
     @Test
-    fun aQuickSecondSymSwitchesToTheEmojiPaneAndAThirdClosesIt() {
+    fun fnOpensTheEmojiPaneInPlaceOfThePanelAndAgainClosesIt() {
         val h = quick()
         h.press(sym)
-        h.press(sym)
+        assertTrue(h.press(fn))
         assertFalse(h.strip.toolbar.panelOpen)
         assertTrue(h.strip.toolbar.emojiOpen)
-        h.advance(1_000)
-        h.press(sym)
+        h.press(fn)
         assertFalse(h.strip.toolbar.emojiOpen)
-        assertFalse(h.strip.toolbar.panelOpen)
+    }
+
+    @Test
+    fun symAndFnAreLeftToTheSystemOnTheP26() {
+        val h = quick(DeviceMode.P26)
+        assertFalse(h.press(fn))
+        assertFalse(h.strip.toolbar.emojiOpen)
     }
 
     @Test

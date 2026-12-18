@@ -4,7 +4,7 @@
 
 为 **Zinwa P26 实体键盘**做的离线 Android 输入法。屏幕底部是一行按键栏，输入时在上方显示一行候选，主要操作由实体键完成。
 
-也支持 **Unihertz Titan 2 Elite**：在设置 → 设备中选择（首次按机型自动判断）。Titan 模式下没有按键栏，只显示候选行；Sym 打开符号面板，快速按两下 Sym 打开 emoji，Alt + 按键输入键上印的符号。两种模式都用 `Z + P` / `Z + Backspace` 翻页。
+也支持 **Unihertz Titan 2 Elite**：在设置 → 设备中选择（首次按机型自动判断）。Titan 模式下没有按键栏，只显示候选行；Sym 打开符号面板，按 Fn 打开 emoji，Alt + 按键输入键上印的符号。两种模式都用 `Z + P` / `Z + Backspace` 翻页。
 
 [下载 APK](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [更新记录](CHANGELOG.md)
 

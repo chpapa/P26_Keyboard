@@ -4,7 +4,7 @@
 
 **Zinwa P26 물리 키보드**용 오프라인 Android 입력기입니다. 화면 아래에는 버튼 줄(Shift, 이모지 키, 문장 부호, `@123` 기호 패널)이 있고, 입력하는 동안에만 그 위에 후보 줄이 표시됩니다.
 
-**Unihertz Titan 2 Elite**도 지원합니다. 설정 → 기기에서 선택합니다(처음에는 기종으로 자동 판단). Titan 모드에는 버튼 줄이 없고 후보 줄만 표시됩니다. Sym으로 기호 패널, Sym을 빠르게 두 번 누르면 이모지, Alt + 키로 키에 인쇄된 기호를 입력합니다. 두 모드 모두 `Z + P` / `Z + Backspace`로 후보 페이지를 넘기고 되돌립니다.
+**Unihertz Titan 2 Elite**도 지원합니다. 설정 → 기기에서 선택합니다(처음에는 기종으로 자동 판단). Titan 모드에는 버튼 줄이 없고 후보 줄만 표시됩니다. Sym으로 기호 패널, Fn으로 이모지, Alt + 키로 키에 인쇄된 기호를 입력합니다. 두 모드 모두 `Z + P` / `Z + Backspace`로 후보 페이지를 넘기고 되돌립니다.
 
 [APK 다운로드](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [변경 기록](../CHANGELOG.md)
 

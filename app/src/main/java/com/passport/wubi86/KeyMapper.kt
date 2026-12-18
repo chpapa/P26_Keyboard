@@ -17,9 +17,12 @@ object KeyMapper {
         // The Titan 2 Elite's right Shift (scan 54) reaches Android as Ctrl.
         if (event.keyCode == KeyEvent.KEYCODE_CTRL_LEFT && event.scanCode == TITAN_RIGHT_SHIFT_SCAN &&
             event.device?.name == TITAN_KEYBOARD_NAME) return KeyEvent.KEYCODE_SHIFT_RIGHT
+        // Its Fn key (scan 251) sends a vendor key code; the keyboard uses it as the emoji key.
+        if (event.scanCode == TITAN_FN_SCAN && event.device?.name == TITAN_KEYBOARD_NAME) return KeyEvent.KEYCODE_PICTSYMBOLS
         return event.keyCode
     }
 
     private const val TITAN_KEYBOARD_NAME = "TitanKey"
     private const val TITAN_RIGHT_SHIFT_SCAN = 54
+    private const val TITAN_FN_SCAN = 251
 }
