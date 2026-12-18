@@ -76,6 +76,8 @@ interface SessionView {
     fun indexOnPage(position: Int): Int?
     /** Shows the next page of candidates, or the first page after the last. */
     fun showNextPage()
+    /** Shows the previous page of candidates, or the last page before the first. */
+    fun showPreviousPage()
     fun update(state: StripState)
     fun showFnHint(text: String?)
     fun showXHint(visible: Boolean)

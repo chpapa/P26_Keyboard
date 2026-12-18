@@ -83,4 +83,30 @@ class CandidatePagerTest {
         assertEquals(null, pager.indexOnPage(1))
         assertEquals(null, pager.indexOnPage(-1))
     }
+
+    @Test
+    fun nextOrFirstAndPreviousOrLastWrapBothWays() {
+        val pager = CandidatePager()
+        pager.repaginate((1..5).map { WubiCandidate(it.toString(), null) }, availableWidthPx = 45) { 20 }
+        assertEquals(3, pager.pages.size)
+
+        pager.previousOrLast()
+        assertEquals(listOf("5"), pager.currentItems.map { it.text })
+        pager.previousOrLast()
+        assertEquals(listOf("3", "4"), pager.currentItems.map { it.text })
+        pager.nextOrFirst()
+        pager.nextOrFirst()
+        assertEquals(listOf("1", "2"), pager.currentItems.map { it.text })
+    }
+
+    @Test
+    fun previousOrLastStaysOnASinglePage() {
+        val pager = CandidatePager()
+        pager.repaginate(listOf(WubiCandidate("1", null)), availableWidthPx = 45) { 20 }
+        pager.previousOrLast()
+        assertEquals(0, pager.pageIndex)
+        pager.repaginate(emptyList(), availableWidthPx = 45) { 20 }
+        pager.previousOrLast()
+        assertEquals(0, pager.pageIndex)
+    }
 }

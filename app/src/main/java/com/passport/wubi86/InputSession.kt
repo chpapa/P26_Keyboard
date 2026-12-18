@@ -485,8 +485,12 @@ class InputSession(
                     }
                 }
                 is KeyInterpreter.Action.FnCharacter -> {
-                    commitFinishedBuffer()
-                    editor.commit(action.text)
+                    if (action.keyCode == KeyEvent.KEYCODE_P && candidatesShowing) {
+                        view.showNextPage()
+                    } else {
+                        commitFinishedBuffer()
+                        editor.commit(action.text)
+                    }
                 }
                 is KeyInterpreter.Action.XCommand -> editor.performXCommand(action.command)
                 is KeyInterpreter.Action.ArmXHint -> {
@@ -513,6 +517,10 @@ class InputSession(
                 }
                 KeyInterpreter.Action.Backspace -> {
                     if (!engine.backspaceComposition()) editor.normalBackspace()
+                }
+                KeyInterpreter.Action.FnBackspace -> when {
+                    candidatesShowing -> view.showPreviousPage()
+                    !engine.backspaceComposition() -> editor.normalBackspace()
                 }
                 KeyInterpreter.Action.ToggleMode -> {
                     commitFinishedBuffer()
@@ -559,6 +567,7 @@ class InputSession(
             KeyInterpreter.Action.Space -> quick.space()
             KeyInterpreter.Action.Enter -> quick.enter()
             KeyInterpreter.Action.Backspace -> quick.backspace()
+            KeyInterpreter.Action.FnBackspace -> quick.fnBackspace()
             KeyInterpreter.Action.LiteralNewline -> quick.newline()
             KeyInterpreter.Action.ToggleMode -> {
                 quick.commitPending()
@@ -572,6 +581,13 @@ class InputSession(
         }
         return true
     }
+
+    /**
+     * Wubi, Japanese or Korean letters are composing and have candidates, so Z+P and Z+Backspace
+     * turn pages. English word suggestions are not paged.
+     */
+    private val candidatesShowing: Boolean
+        get() = engine.mode != WubiEngine.Mode.ENGLISH && engine.buffer.isNotEmpty() && strip.candidates.isNotEmpty()
 
     private fun commitFinishedBuffer() {
         engine.finishBuffer(view.currentPageFirst)?.let(editor::commit)

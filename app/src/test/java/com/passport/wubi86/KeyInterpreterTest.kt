@@ -52,7 +52,7 @@ class KeyInterpreterTest {
         assertEquals(listOf(KeyInterpreter.Action.FnCharacter("→", KeyEvent.KEYCODE_Q)), keys.onKeyDown(KeyEvent.KEYCODE_Q, 60).actions)
         assertEquals(listOf(KeyInterpreter.Action.ToggleMode), keys.onKeyDown(KeyEvent.KEYCODE_SPACE, 70).actions)
         assertEquals(listOf(KeyInterpreter.Action.LiteralNewline), keys.onKeyDown(KeyEvent.KEYCODE_ENTER, 80).actions)
-        assertEquals(listOf(KeyInterpreter.Action.Backspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 90).actions)
+        assertEquals(listOf(KeyInterpreter.Action.FnBackspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 90).actions)
     }
 
     @Test
@@ -83,6 +83,20 @@ class KeyInterpreterTest {
         keys.onKeyDown(KeyEvent.KEYCODE_DEL, 1000)
         assertEquals(listOf(KeyInterpreter.Action.Backspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 1050, 1).actions)
         assertFalse(keys.onKeyUp(KeyEvent.KEYCODE_F1, 1100).consumed)
+    }
+
+    @Test
+    fun zBackspaceIsFnBackspaceAndRepeatsAsOne() {
+        val keys = KeyInterpreter()
+        keys.onKeyDown(KeyEvent.KEYCODE_Z, 0)
+        assertEquals(listOf(KeyInterpreter.Action.FnBackspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 50).actions)
+        assertEquals(listOf(KeyInterpreter.Action.FnBackspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 600, 1).actions)
+        assertEquals(listOf(KeyInterpreter.Action.FnBackspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 650, 2).actions)
+        assertTrue(keys.onKeyUp(KeyEvent.KEYCODE_DEL, 700).actions.isEmpty())
+        assertEquals(listOf(KeyInterpreter.Action.FnHint(null)), keys.onKeyUp(KeyEvent.KEYCODE_Z, 750).actions)
+
+        keys.onKeyDown(KeyEvent.KEYCODE_DEL, 1000)
+        assertEquals(listOf(KeyInterpreter.Action.Backspace), keys.onKeyDown(KeyEvent.KEYCODE_DEL, 1050, 1).actions)
     }
 
     @Test

@@ -70,6 +70,7 @@ class WubiImeService : InputMethodService() {
         override val currentPageFirst: String? get() = candidateView?.currentPageFirst
         override fun indexOnPage(position: Int): Int? = candidateView?.indexOnPage(position)
         override fun showNextPage() { candidateView?.showNextPage() }
+        override fun showPreviousPage() { candidateView?.showPreviousPage() }
         override fun update(state: StripState) { candidateView?.update(state) }
         override fun showFnHint(text: String?) { candidateView?.showFnHint(text) }
         override fun showXHint(visible: Boolean) { candidateView?.showXHint(visible) }

@@ -167,6 +167,32 @@ class InputSessionTest {
     }
 
     @Test
+    fun wubiZPAndZBackspaceTurnThePagesBothWaysAndWrap() {
+        val h = wubi { strip.pageSize = 1 }
+        h.type("ab")
+        h.withZ(KeyEvent.KEYCODE_P)
+        assertEquals(1, h.strip.pageStart)
+        h.withZ(KeyEvent.KEYCODE_P)
+        assertEquals(0, h.strip.pageStart)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals(1, h.strip.pageStart)
+        assertEquals("ab", h.strip.state.buffer)
+        assertEquals("|", h.editor.display)
+        h.space()
+        assertEquals("丙|", h.editor.display)
+    }
+
+    @Test
+    fun zPAndZBackspaceAreTheirNormalKeysWhenNothingIsComposing() {
+        val h = wubi()
+        h.withZ(KeyEvent.KEYCODE_P)
+        h.withZ(KeyEvent.KEYCODE_P)
+        assertEquals("00|", h.editor.display)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals("0|", h.editor.display)
+    }
+
+    @Test
     fun zLayerUsesCustomOutputs() {
         val h = wubi { preferences.zOutputs = FnMap.characters + (KeyEvent.KEYCODE_M to "。") }
         h.withZ(KeyEvent.KEYCODE_M)
@@ -201,12 +227,12 @@ class InputSessionTest {
     }
 
     @Test
-    fun zEnterCommitsTheCompositionThenANewlineAndZBackspaceIsBackspace() {
+    fun zEnterCommitsTheCompositionThenANewlineAndZBackspaceIsBackspaceWithoutCandidates() {
         val h = wubi { editor.hasEditorAction = true }
-        h.type("bs")
+        h.type("bsq")
+        assertEquals(emptyList<String>(), h.strip.texts)
         h.withZ(KeyEvent.KEYCODE_DEL)
-        assertEquals("b", h.strip.state.buffer)
-        h.type("s")
+        assertEquals("bs", h.strip.state.buffer)
         h.withZ(KeyEvent.KEYCODE_ENTER)
         assertEquals("阿\n|", h.editor.display)
         assertEquals(emptyList<String>(), h.editor.events)
@@ -539,6 +565,41 @@ class InputSessionTest {
         h.type("nihon")
         h.withZ(KeyEvent.KEYCODE_Q)
         assertEquals("ニホンにほん1|", h.editor.display)
+    }
+
+    @Test
+    fun japaneseZPTurnsThePageOfCandidates() {
+        val h = japanese()
+        h.strip.pageSize = 1
+        h.type("nihon")
+        h.withZ(KeyEvent.KEYCODE_P)
+        assertEquals("|", h.editor.display)
+        h.space()
+        assertEquals("二本|", h.editor.display)
+    }
+
+    @Test
+    fun koreanZPTurnsThePageOfCandidates() {
+        val h = korean()
+        h.strip.pageSize = 1
+        h.type("dkssud")
+        h.withZ(KeyEvent.KEYCODE_P)
+        assertEquals(1, h.strip.pageStart)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals(0, h.strip.pageStart)
+        assertEquals("안녕", h.strip.state.buffer)
+        assertEquals("|", h.editor.display)
+    }
+
+    @Test
+    fun englishWordSuggestionsAreNotPagedByZPOrZBackspace() {
+        val h = english()
+        h.type("hel")
+        assertTrue(h.strip.texts.isNotEmpty())
+        h.withZ(KeyEvent.KEYCODE_P)
+        assertEquals("hel0|", h.editor.display)
+        h.withZ(KeyEvent.KEYCODE_DEL)
+        assertEquals("hel|", h.editor.display)
     }
 
     @Test
