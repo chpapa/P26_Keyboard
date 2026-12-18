@@ -270,22 +270,21 @@ class KeyboardBarView(context: Context, darkMode: Boolean) : LinearLayout(contex
      * that row is inset from both sides by half the corner radius. The P26 is left as it is.
      */
     private fun applyCornerInset() {
-        val insets = if (toolbar.deviceMode == DeviceMode.TITAN && Build.VERSION.SDK_INT >= 31) rootWindowInsets else null
-        val left = insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius?.div(2) ?: 0
-        val right = insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius?.div(2) ?: 0
+        // The display's own corners: an IME window's insets do not always carry them.
+        val display = if (toolbar.deviceMode == DeviceMode.TITAN && Build.VERSION.SDK_INT >= 31) context.display else null
+        val left = display?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius?.div(2) ?: 0
+        val right = display?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius?.div(2) ?: 0
         val lowest = when {
             toolbar.emojiOpen -> emojiPane
             toolbar.panelOpen -> panel
             else -> strip
         }
+        // Padding, not margins: the row's own background reaches into the corners.
         listOf(strip, panel, emojiPane).forEach { view ->
-            val params = view.layoutParams as? LayoutParams ?: return@forEach
             val start = if (view === lowest) left else 0
             val end = if (view === lowest) right else 0
-            if (params.leftMargin != start || params.rightMargin != end) {
-                params.leftMargin = start
-                params.rightMargin = end
-                view.layoutParams = params
+            if (view.paddingLeft != start || view.paddingRight != end) {
+                view.setPadding(start, view.paddingTop, end, view.paddingBottom)
             }
         }
     }
