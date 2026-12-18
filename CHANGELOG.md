@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In 速成, Space now picks the first candidate, so a run like `hiof` becomes Chinese with Space. When the first candidate is just the letters as typed (most English words), Space commits them with a space as before, and a pick ending in English is followed by a space. Enter still commits the letters as typed.
+- With sentence auto-capitalise on, the capital shows in 速成 as soon as the first letter is typed, instead of appearing only when the letters are committed. Candidates are still read from the letters as typed.
 - Add a Titan 2 Elite mode, chosen under Settings → Device and guessed from the phone model. The bar is only the candidate row, with no button row. Sym opens the symbol panel (two pages), Fn opens the emoji pane, and pressing the same key again closes it. Hardware Shift, held or tapped once, makes the next letter a capital in every profile, and the right Shift works like the left. Alt + a key, held or tapped once, types the symbol printed on the key.
 - Remove the paging arrows from the candidate row in both modes, so more candidates fit. Z + P turns to the next page and the new Z + Backspace to the previous one, both wrapping, in 速成, Wubi, Japanese and Korean.
 - Fix the bar not appearing when an app focuses its text box by itself, as Telegram does when you come back to a chat, until the box was tapped again. Android turns down such requests while a hardware keyboard is attached; the keyboard now accepts them for any text box. If an app never asks at all, the bar appears with the first key typed (Android 9 and later).

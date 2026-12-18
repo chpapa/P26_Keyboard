@@ -8,7 +8,7 @@ package com.passport.quickcore
  *
  * 1. the best reading of the whole run;
  * 2. up to two more readings of the whole run (a reading that only repeats the typed letters
- *    is ranked a little lower than its cost says, because Space commits those letters anyway);
+ *    is ranked a little lower than its cost says, because Enter commits those letters anyway);
  * 3. readings of a prefix, longest first: the best reading up to each word boundary of the best
  *    reading, and the dictionary words that start at the first letter;
  * 4. the longest English word that starts at the first letter;
@@ -106,7 +106,7 @@ class QuickEngine @JvmOverloads constructor(
 
     /**
      * The n-best readings of the decoded letters. A reading that only repeats the letters as typed
-     * is charged [QuickDecoder.Tuning.rawEcho] for the ordering: Space gives the same text.
+     * is charged [QuickDecoder.Tuning.rawEcho] for the ordering: Enter gives the same text.
      */
     private fun wholeRunReadings(raw: String, n: Int): List<QuickDecoder.Reading> {
         val max = tuning.wholeRunReadings

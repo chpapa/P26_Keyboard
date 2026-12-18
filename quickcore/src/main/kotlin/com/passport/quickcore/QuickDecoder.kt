@@ -59,7 +59,7 @@ class QuickDecoder @JvmOverloads constructor(
         val nBestMargin: Int = 96,
         /**
          * Added to a whole-run reading that is exactly the letters as typed when the whole-run readings
-         * are put in order. Space already commits those letters, so such a candidate is worth less than
+         * are put in order. Enter already commits those letters, so such a candidate is worth less than
          * a Chinese reading of similar cost (`hire` against 我嚟).
          */
         val rawEcho: Int = 32,

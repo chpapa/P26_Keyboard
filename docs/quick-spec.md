@@ -1,12 +1,12 @@
 # Hong Kong 速成 (Quick) + English profile — behaviour spec
 
-Spec version: **1.3.0** (app version 2.1). 1.3.0: the on-screen button row, Shift and the symbol panel (section 8). 1.2.0: letters show on key-down and turn capital while held.
+Spec version: **1.4.0** (app version 2.1). 1.4.0: Space picks the first candidate; auto-capitalise shows while composing. 1.3.0: the on-screen button row, Shift and the symbol panel (section 8). 1.2.0: letters show on key-down and turn capital while held.
 This spec covers the 繁體中文（香港）profile only. Wubi, English, Japanese and Korean keep the rules in `PassportWubi86_Codex_Handoff.md`. The design record is `docs/research/05-implementation-plan.md`.
 
 ## 1. Model
 
 - Letters compose **inline in the text field** as typed, with their case. The candidate row shows candidates only, numbered 1–9 per page. It appears when letters start composing or there is a candidate or a hint to show, and then stays until another text box gets the input.
-- **Chinese is committed only by picking a candidate.** Space and Enter never convert.
+- **Chinese is committed by picking a candidate**, by touch, with Z + Q…O, or with Space for the first one. Enter never converts.
 - Candidates mix readings of the whole run with readings of its first part. Picking one that covers only the first part commits it and keeps the remaining letters composing.
 - The hardware keys are A–Z, Space, Enter and Backspace. Everything else is touch: the button row and the symbol panel of section 8.
 
@@ -18,7 +18,7 @@ This spec covers the 繁體中文（香港）profile only. Wubi, English, Japane
 |---|---|---|
 | Letter, short press | starts composing | appended |
 | Letter, long press | starts composing; the letter turns capital in place once held for the long-press time | as for `raw` empty; the capital can only be read as English |
-| Space | a space | commits `raw` as typed, then a space |
+| Space | a space | picks the first candidate; letters it does not cover stay composing. If it ends in a Latin letter and covers all of `raw`, a space follows. With no candidate, or when the first is `raw` exactly as typed, commits `raw`, then a space |
 | Enter | the editor's Enter or action | commits `raw` as typed; no editor action |
 | Backspace | undoes the last pick if it was the very last action, else deletes in the field | undoes the last pick if it was the very last action, else drops the last letter |
 | Touch a candidate | — | commits it; letters it does not cover stay composing |
@@ -32,6 +32,7 @@ This spec covers the 繁體中文（香港）profile only. Wubi, English, Japane
 
 Details:
 - **Letter timing.** While letters compose inline, A–Y appear in lower case on key-down and the candidates update at once. If the key is still down when the long-press time (setting, 450 ms by default) passes, the letter turns capital in place and the candidates update again. The release adds nothing. If another key goes down first, the held letter keeps the case it shows, or becomes a capital if it was held past the long-press time. A cancelled key-up takes the letter away again; auto-repeat adds nothing. A pick, or the composition ending, while the key is held leaves the letter as it is; the release then adds nothing and does not count as an action, so Backspace can still undo the pick. Z appears on release, because Z + a key is the symbol layer; so does X, because at an empty `raw` it may become the X layer. Fields that do not compose, and English mode, type letters on release as before.
+- **Space and Undo.** Backspace straight after Space undoes the pick as after a touch. After a pick that also added a space, Backspace deletes that space instead.
 - Z + Q…O with candidates showing but none at that position does nothing. With no candidates at all (for example while the data is loading), the chord commits `raw` and types the digit.
 - **Undo** is valid only for the action straight after a pick. Backspace then removes the committed text and restores the letters, including the letters still composing after a prefix pick. If the text before the cursor is no longer what was committed, Backspace is an ordinary Backspace.
 - English mode (after Z + Space) is the English mode of the other profiles, unchanged.
@@ -87,11 +88,11 @@ If the user picked a text for exactly the same letters before, that text comes f
 | Full-width punctuation after Chinese | off | Default Z outputs `, . ? ! : ; ( )` become `，。？！：；（）` when the character before the cursor is Han or full-width punctuation. Customised Z outputs are never changed |
 | Learn from my picks | on | Section 6. Off also stops reading learned data |
 | Clear learned data | — | Deletes everything learned, after a confirmation |
-| Sentence auto-capitalise (English card) | off | Applies to letters committed by Space, Enter or a symbol, and to a picked candidate that starts with English, when they are all lower case and start a sentence: start of text, new line, after `. ! ?` and a space, or straight after `。！？`. Typed capitals are never changed |
+| Sentence auto-capitalise (English card) | off | The capital shows on the first letter as soon as it is typed, while the letters compose; candidates are still read from the letters as typed, so Chinese stays reachable. Applies to letters committed by Space, Enter or a symbol, and to a picked candidate that starts with English, when they are all lower case and start a sentence: start of text, new line, after `. ! ?` and a space, or straight after `。！？`. Typed capitals are never changed |
 
 ## 6. Learning
 
-- Learned only from an explicit pick, and from letters committed with Space or Enter (two letters or more).
+- Learned only from a pick (by touch, Z + Q…O or Space), and from letters committed as typed with Space or Enter (two letters or more).
 - A pick is applied once Backspace can no longer undo it.
 - Stored: (letters, text) counts and (previous text, text) counts, each with a day stamp. No sentences, no app names, no times.
 - Counts halve every 90 days (letters → text) and 45 days (pairs). At most 20,000 and 40,000 rows are kept.

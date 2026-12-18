@@ -104,9 +104,25 @@ internal class QuickBehavior(
         held = current.copy(raw = raw)
     }
 
+    /**
+     * Space picks the first candidate. When that is just the letters as typed, or there is none,
+     * they are committed as by Enter. A pick of the whole run that ends in English gets a space.
+     */
     fun space() {
         undo = null
-        if (raw.isEmpty()) commitDirect(" ") else commitRaw(suffix = " ")
+        val first = candidates.firstOrNull()
+        when {
+            raw.isEmpty() -> commitDirect(" ")
+            first == null || first.consumed == raw.length && first.text == raw -> commitRaw(suffix = " ")
+            else -> {
+                pick(0)
+                val committed = undo?.committed
+                if (raw.isEmpty() && committed != null && committed.last().let { it in 'a'..'z' || it in 'A'..'Z' }) {
+                    undo = null
+                    commitDirect(" ")
+                }
+            }
+        }
     }
 
     fun enter() {
@@ -124,7 +140,7 @@ internal class QuickBehavior(
         undo = null
         if (last != null) {
             val restored = last.consumedLetters + raw
-            if (editor.undoCommit(last.committed, raw, restored)) {
+            if (editor.undoCommit(last.committed, shown(raw, leftContext), shown(restored, last.leftContext))) {
                 cursor.replaced(
                     removed = last.committed.length + raw.length,
                     steps = listOf(last.committed.length, 0, restored.length),
@@ -209,11 +225,12 @@ internal class QuickBehavior(
         val consumed = raw.take(picked.consumed)
         val remainder = raw.drop(picked.consumed)
         val text = pickedText(picked)
-        if (!editor.commitReplacingComposition(text, remainder)) return
+        val nextContext = (leftContext.orEmpty() + text).takeLast(CONTEXT_LENGTH)
+        if (!editor.commitReplacingComposition(text, shown(remainder, nextContext))) return
         cursor.replaced(removed = raw.length, steps = listOf(text.length, text.length + remainder.length))
         if (learning) engine()?.onPicked(raw, picked, leftContext)
         undo = Undo(text, consumed, leftContext)
-        leftContext = (leftContext.orEmpty() + text).takeLast(CONTEXT_LENGTH)
+        leftContext = nextContext
         raw = remainder
         decode()
     }
@@ -250,7 +267,7 @@ internal class QuickBehavior(
     private val learning: Boolean get() = policy.learn && preferences.quickLearning
 
     private fun setRaw(next: String) {
-        editor.setComposing(next)
+        editor.setComposing(shown(next, leftContext))
         cursor.replaced(removed = raw.length, steps = listOf(next.length))
         raw = next
         decode()
@@ -283,6 +300,14 @@ internal class QuickBehavior(
 
     private val autoCapitalise: Boolean
         get() = preferences.englishAutoCapitalize && editor.allowsEnglishTextFeatures(automatic = true)
+
+    /**
+     * The composing [letters] as the field shows them: with the capital that committing them as
+     * typed would give, so it appears as the letter is typed. Candidates are still decoded from
+     * the letters as typed, since a typed capital can only be read as English.
+     */
+    private fun shown(letters: String, context: String?): String =
+        if (autoCapitalise) TextPolicies.capitalise(letters, context) else letters
 
     /** The text to commit for [picked], after the optional capital and spaces. */
     private fun pickedText(picked: Candidate): String {

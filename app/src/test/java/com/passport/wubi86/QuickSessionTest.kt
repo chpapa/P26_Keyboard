@@ -86,14 +86,54 @@ class QuickSessionTest {
     }
 
     @Test
-    fun spaceCommitsTheLettersAsTypedThenASpace() {
+    fun spacePicksTheFirstCandidate() {
         val h = quick()
         h.type("ofvdrf")
         h.space()
-        assertEquals("ofvdrf |", h.editor.display)
+        assertEquals("你好嗎|", h.editor.display)
         assertEquals(emptyList<String>(), h.strip.texts)
         h.space()
-        assertEquals("ofvdrf  |", h.editor.display)
+        assertEquals("你好嗎 |", h.editor.display)
+    }
+
+    @Test
+    fun spaceAfterAPrefixPickKeepsTheRestComposingAndCanBeUndone() {
+        val h = quick()
+        h.type("ofzz")
+        h.space()
+        assertEquals("你{zz}|", h.editor.display)
+        h.backspace()
+        assertEquals("{ofzz}|", h.editor.display)
+    }
+
+    @Test
+    fun spaceCommitsTheLettersAsTypedWhenTheyAreTheFirstCandidateOrThereIsNone() {
+        val h = quick()
+        h.type("zz")
+        h.space()
+        assertEquals("zz |", h.editor.display)
+        h.type("hello")
+        h.space()
+        assertEquals("zz hello |", h.editor.display)
+        assertEquals(listOf("raw zz", "raw hello"), engine.log)
+    }
+
+    @Test
+    fun spaceAddsASpaceAfterAPickThatEndsInEnglish() {
+        val h = quick()
+        h.type("ofvdrfhello")
+        h.space()
+        assertEquals("你好嗎hello |", h.editor.display)
+        h.backspace()
+        assertEquals("你好嗎hello|", h.editor.display)
+    }
+
+    @Test
+    fun enterCommitsTheLettersAsTypedEvenWithCandidates() {
+        val h = quick()
+        h.type("ofvdrf")
+        h.enter()
+        assertEquals("ofvdrf|", h.editor.display)
     }
 
     @Test
@@ -221,8 +261,8 @@ class QuickSessionTest {
         h.longPress('p')
         assertEquals("{iP}|", h.editor.display)
         assertEquals(listOf("iPhone"), h.strip.texts)
-        h.space()
-        assertEquals("iP |", h.editor.display)
+        h.enter()
+        assertEquals("iP|", h.editor.display)
     }
 
     @Test
@@ -447,8 +487,8 @@ class QuickSessionTest {
         h.dictionaries.quick = engine
         h.session.onQuickEngineChanged()
         assertEquals(listOf("你", "煲", "仇"), h.strip.texts)
-        h.space()
-        assertEquals("of |", h.editor.display)
+        h.enter()
+        assertEquals("of|", h.editor.display)
     }
 
     @Test
@@ -467,8 +507,8 @@ class QuickSessionTest {
         private.type("of")
         private.pick(0)
         private.backspace()
-        private.space()
-        assertEquals("of |", private.editor.display)
+        private.enter()
+        assertEquals("of|", private.editor.display)
 
         val switchedOff = quick { preferences.quickLearning = false }
         switchedOff.type("of")
@@ -525,8 +565,9 @@ class QuickSessionTest {
         val typed = quick { preferences.englishAutoCapitalize = true }
         typed.type("i")
         typed.longPress('p')
-        typed.space()
-        assertEquals("iP |", typed.editor.display)
+        assertEquals("{iP}|", typed.editor.display)
+        typed.enter()
+        assertEquals("iP|", typed.editor.display)
     }
 
     @Test
@@ -536,7 +577,38 @@ class QuickSessionTest {
         h.pick(0)
         assertEquals("Hello你好嗎|", h.editor.display)
         h.backspace()
-        assertEquals("{helloofvdrf}|", h.editor.display)
+        assertEquals("{Helloofvdrf}|", h.editor.display)
+    }
+
+    @Test
+    fun autoCapitaliseShowsTheCapitalWhileTheLettersCompose() {
+        val h = quick { preferences.englishAutoCapitalize = true }
+        h.type("h")
+        assertEquals("{H}|", h.editor.display)
+        h.type("ello")
+        assertEquals("{Hello}|", h.editor.display)
+        h.space()
+        h.type("world")
+        assertEquals("Hello {world}|", h.editor.display)
+        h.withZ(KeyEvent.KEYCODE_M)
+        h.space()
+        h.down(KeyEvent.KEYCODE_O)
+        assertEquals("Hello world. {O}|", h.editor.display)
+        h.up(KeyEvent.KEYCODE_O)
+        h.type("f")
+        h.pick(0)
+        assertEquals("Hello world. 你|", h.editor.display)
+
+        val chinese = quick { preferences.englishAutoCapitalize = true }
+        chinese.type("of")
+        assertEquals("{Of}|", chinese.editor.display)
+        // The engine still reads the letters as typed: a capital would mean English.
+        assertEquals(listOf("你", "煲", "仇"), chinese.strip.texts)
+        chinese.type("zz")
+        chinese.pick(0)
+        assertEquals("你{zz}|", chinese.editor.display)
+        chinese.backspace()
+        assertEquals("{Ofzz}|", chinese.editor.display)
     }
 
     @Test
@@ -787,10 +859,10 @@ class QuickSessionTest {
         h.down(KeyEvent.KEYCODE_V)
         h.advance(30)
         h.space()
-        assertEquals("ofv |", h.editor.display)
+        assertEquals("你{v}|", h.editor.display)
         h.advance(1_000)
         h.up(KeyEvent.KEYCODE_V)
-        assertEquals("ofv |", h.editor.display)
+        assertEquals("你{v}|", h.editor.display)
     }
 
     @Test
