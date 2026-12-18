@@ -80,3 +80,19 @@ adb logcat -v time -s PassportKey:D
 - 系统设置“键盘模式设置”可切换 keyboard / mouse（`settings get system KEYBOARD_MODE`）。mouse 模式下键面变成触控板，屏幕上出现鼠标指针，不适合打字，不采用。
 
 应用内处理见 `KeyMapper.isSurfaceGesture` 和 `SurfaceGestureGate`（设置项“键盘表面滑动”）。
+
+## Titan 2 Elite 实测记录（2026-12-18）
+
+设备：Unihertz Titan 2 Elite，`ro.product.model` = `Titan_2`。键盘设备名 `TitanKey`（`/dev/input/event5`），布局文件 `/system/usr/keylayout/TitanKey.kl`、`/system/usr/keychars/TitanKey.kcm`。另有 `touchPad`（event4，键盘触控面），但滑动时 IME 没有收到任何事件。
+
+| 实体键 | scanCode | IME 收到的 keyCode | 备注 |
+|---|---|---|---|
+| 左 Shift | 42 | `KEYCODE_SHIFT_LEFT` | meta `0x41` |
+| 右 Shift | 54 | `KEYCODE_CTRL_LEFT` | 系统把它当 Ctrl（meta `0x3000`），不是 Shift |
+| Alt | 56 | `KEYCODE_ALT_LEFT` | 按住时字母带 meta `0x12`，kcm 给出键帽符号（A→`*`、E→`2`…） |
+| Sym | 253 | `KEYCODE_SYM` | kl 写 `AGUI_SYM`，但到 IME 时就是标准 `KEYCODE_SYM`，meta `0x4` |
+| Fn | 251 | `403`（厂商键码） | IME 能收到，系统不占用 |
+
+- 单独轻按 Shift 或 Alt 再松开，下一个字母的 meta 为 0：系统不做粘滞，需要 IME 自己做一次性锁存。
+- Shift+Sym：系统吞掉 Sym 的按下事件，只送来 Sym 抬起，并把 Shift 抬起标为取消（flags `0x2c`）。所以 Shift+Sym 不能用作快捷键；emoji 改为双击 Sym。
+- Back（158）、Home（102）、App Switch（580）是触控键，IME 不处理。

@@ -274,7 +274,7 @@ class WubiImeService : InputMethodService() {
         else KeyEvent.keyCodeToString(event.keyCode)
         return "$name scan=${event.scanCode} source=0x${Integer.toHexString(event.source)} " +
             "device=${event.deviceId}(${event.device?.name}) flags=0x${Integer.toHexString(event.flags)} " +
-            "repeat=${event.repeatCount}"
+            "meta=0x${Integer.toHexString(event.metaState)} repeat=${event.repeatCount}"
     }
 
     private fun describe(event: MotionEvent): String =
