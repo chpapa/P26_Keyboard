@@ -4,6 +4,8 @@
 
 **Zinwa P26 の物理キーボード**向けの、オフラインで使える Android 入力方法です。画面下部にはボタンの行（Shift、絵文字キー、句読点、`@123` 記号パネル）があり、入力中だけその上に候補の行を表示します。
 
+**Unihertz Titan 2 Elite** にも対応しています。設定 → 端末で選びます（初回は機種から自動判定）。Titan モードではボタンの行がなく、候補の行だけを表示します。Sym で記号パネル、Sym を素早く 2 回で絵文字、Alt + キーでキーに印字された記号を入力します。どちらのモードでも `Z + P` / `Z + Backspace` で候補のページを送り・戻します。
+
 [APK をダウンロード](https://github.com/coffeemirror/P26_Keyboard/releases/latest) · [変更履歴](../CHANGELOG.md)
 
 ## 入力モード

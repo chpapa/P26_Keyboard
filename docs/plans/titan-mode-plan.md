@@ -30,7 +30,7 @@ Source paths are under `app/src/main/java/com/passport/wubi86/`; tests under `ap
 - Check on the device that an empty bar takes no height and that the panel can still be closed (Sym in M4; until then the page key and focus change).
 - Tests: `ToolbarSessionTest` and `SymbolPanelLayoutTest` for the Titan page count; P26 cases unchanged.
 
-## M4 — Titan hardware keys: Sym, Shift, Alt (after M0, M1, M3; same files as M3, so build in sequence)
+## M4 — Titan hardware keys: Sym, Shift, Alt (built: Shift+Sym is swallowed by the system, so emoji is a quick second Sym; right Shift arrives as Ctrl and is treated as Shift) (after M0, M1, M3; same files as M3, so build in sequence)
 - `KeyMapper.kt`: `isSym(event)` = device name `TitanKey` with scanCode 253, or keyCode equal to `KeyEvent.keyCodeFromString("KEYCODE_AGUI_SYM")` when that is known, or `KEYCODE_SYM`. `KeyInput` gains `sym` and `alt`; fill them in `WubiImeService.keyInput()` (:287).
 - `InputSession.onKeyDown/onKeyUp`, TITAN only: Sym (first down, not a repeat) toggles the symbol panel; Shift+Sym toggles the emoji pane; Sym also closes whichever pane is open. Down and up are both consumed.
 - Alt+letter, TITAN only: bypass `KeyInterpreter`; commit what is composing, then the kcm character (`unicodeChar`) as a literal, also while the panel is open. If `unicodeChar` is 0, let the key through.

@@ -79,7 +79,7 @@
     <string name="guide_en">Tap letters for lowercase and hold for uppercase. Tap a candidate to complete or correct a word.</string>
     <string name="guide_ja">Type romaji, such as nihon. Space selects the first candidate and Enter inserts kana. Z + Space switches to English.</string>
     <string name="guide_ko">Use 2-set keys, such as dkssud for 안녕. Space commits with a space and Enter commits the word. Shift or a long press enters doubled consonants.</string>
-    <string name="guide_shortcuts">Hold Z for custom numbers and symbols, or use Z + Enter for a newline. With an empty composition, hold X before A/C/V to select all, copy or paste, or J/L/K/I to move the cursor.</string>
+    <string name="guide_shortcuts">Hold Z for custom numbers and symbols, or use Z + Enter for a newline. With an empty composition, hold X before A/C/V to select all, copy or paste, or J/L/K/I to move the cursor. Z + P and Z + Backspace turn the candidate pages. On the Titan 2 Elite, Sym opens the symbols, Sym twice quickly opens emoji, and Alt + a key types the symbol printed on it.</string>
     <string name="input_test_title">Typing test</string>
     <string name="input_test_note">Test text is discarded. Use sample characters in the password field.</string>
     <string name="input_test_text_hint">Text input test</string>

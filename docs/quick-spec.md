@@ -23,11 +23,11 @@ This spec covers the 繁體中文（香港）profile only. Wubi, English, Japane
 | Backspace | undoes the last pick if it was the very last action, else deletes in the field | undoes the last pick if it was the very last action, else drops the last letter |
 | Touch a candidate | — | commits it; letters it does not cover stay composing |
 | Z + Q…O | types the key's Z output (digits 1–9 by default) | picks candidate 1–9 of the visible page, by key position even if the key's Z output was customised |
-| Z + P | types the key's Z output (`0`) | next candidate page; wraps to the first |
+| Z + P | types the key's Z output (`0`) | next candidate page; wraps to the first. Also in Wubi, Japanese and Korean while letters with candidates are composing; not for English suggestions |
 | Z + another key | types its Z output | commits `raw`, then types it |
 | Z + Space | switches 速 ⇄ EN | commits `raw`, then switches |
 | Z + Enter | newline | commits `raw`, then newline |
-| Z + Backspace | as Backspace | as Backspace |
+| Z + Backspace | as Backspace | previous candidate page while candidates show, wrapping to the last; otherwise as Backspace. Also in Wubi, Japanese and Korean |
 | X layer | as in the handoff spec | not available: `x` is a letter |
 
 Details:
@@ -107,7 +107,9 @@ If the user picked a text for exactly the same letters before, that text comes f
 
 ## 8. Button row, Shift, symbol panel and emoji pane
 
-These rules apply in every profile. The view, top to bottom: the candidate row (from the first time there is something to show until another text box gets the input), the symbol panel or the emoji pane (only while open, never both) and the button row (always): Shift, the emoji key, `, ' : ! ? .` and `@123`.
+The candidate row has no paging arrows: the candidates fill it, and Z + P / Z + Backspace turn the pages.
+
+These rules apply in every profile, on the P26 (see §9 for the Titan 2 Elite). The view, top to bottom: the candidate row (from the first time there is something to show until another text box gets the input), the symbol panel or the emoji pane (only while open, never both) and the button row (always): Shift, the emoji key, `, ' : ! ? .` and `@123`.
 
 | Touch | Rule |
 |---|---|
@@ -140,3 +142,14 @@ Page 2:
 |---|---|---|---|---|---|---|---|---|---|
 | A `_` | S `÷` | D `±` | F `•` | G `\` | H `\|` | J `¤` | K `«` | L `»` | page |
 | Z `¥` | X `€` | C `£` | V `$` | Space | B `¡` | N `¿` | M `.` | | page |
+
+## 9. Titan 2 Elite mode
+
+Settings → Device chooses P26 or Titan 2 Elite. The first time it is read it is guessed from the phone model (`Titan_2` → Titan) and saved; it is never shown on the keyboard. Key events are recorded in `docs/device-keymap.md`.
+
+- **No button row.** The bar is only the candidate row, plus the symbol panel or emoji pane while open. There is no mode label; Z + Space still switches modes.
+- **Sym** opens the symbol panel, committing what is composing as `@123` does. A second Sym within 400 ms switches to the emoji pane; a later Sym closes whichever is open. Sym's key-down and key-up are consumed; with no text box Sym goes to the system. Shift + Sym cannot be used: the system swallows Sym while Shift is held.
+- **The panel has two pages**, no letter page. Hardware letters type its symbols as on the P26.
+- **Shift.** Held, it makes letters capitals, exactly as a long press does (in 速成 a capital can only be read as English). Tapped and released with no key in between, it makes only the next letter a capital; a second tap cancels it. The right Shift reaches Android as Ctrl; the keyboard treats it as Shift and consumes it, so apps never see a Ctrl shortcut.
+- **Alt.** Held, or tapped once before the key, Alt + a key types the symbol printed on it (from the device's key map, e.g. Alt + A → `*`), after committing what is composing, also while the panel is open. A tapped Alt applies to the next key only. Keys with no Alt symbol behave as usual.
+- **The P26 surface rules are off**: the Titan's keyboard surface sends nothing to the keyboard.

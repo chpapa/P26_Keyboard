@@ -86,7 +86,7 @@
     <string name="guide_ja">用羅馬字輸入假名，例如 nihon。Space 選第一項，Enter 送出假名。Z + Space 切換日文和英文。</string>
     <string name="guide_ko">使用兩式鍵盤，例如 dkssud 輸入 안녕。Space 送出並加空格，Enter 只送出。Shift 或長按可輸入雙子音。</string>
     <string name="guide_quick">連續輸入速成碼或英文，字母會先顯示在文字欄。點候選，或按住 Z 再按 Q 至 O（1 至 9）選字；Z + P 下一頁。只選了前半時，其餘字母繼續等候選字。Space 或 Enter 會把字母當英文原樣送出。長按輸入大寫。選字後立即按 Backspace 可還原。</string>
-    <string name="guide_shortcuts">按住 Z 輸入自訂數字和符號，Z + Enter 換行。沒有待選字時，先按住 X 再按 A/C/V 全選、複製、貼上，或 J/L/K/I 移動游標。</string>
+    <string name="guide_shortcuts">按住 Z 輸入自訂數字和符號，Z + Enter 換行。沒有待選字時，先按住 X 再按 A/C/V 全選、複製、貼上，或 J/L/K/I 移動游標。 Z + P 和 Z + Backspace 前後翻頁。在 Titan 2 Elite 上，按 Sym 開符號，快速按兩下 Sym 開 emoji，Alt + 按鍵輸入鍵上印的符號。</string>
     <string name="x_layer_hint">X層   A全選 C複製 V貼上   J← I↑ K↓ L→</string>
     <string name="input_test_title">輸入測試</string>
     <string name="input_test_note">測試內容不會儲存。密碼欄請使用示範字元。</string>
