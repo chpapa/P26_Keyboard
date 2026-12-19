@@ -413,12 +413,14 @@ class WubiImeService : InputMethodService() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        inputPreferences.unregisterListener(preferenceListener)
+        // super.onDestroy() can call onFinishInput, which saves on the background
+        // executor, so it must run before that executor shuts down.
+        super.onDestroy()
         saveLearning()
         userStore?.let { store -> background.execute(store::close) }
         background.shutdown()
-        inputPreferences.unregisterListener(preferenceListener)
         session.onDestroy()
-        super.onDestroy()
     }
 
     private companion object {
